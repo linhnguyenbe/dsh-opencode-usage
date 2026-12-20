@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "OpenCode 用量",
-    "description": "在输入框下方的内置会话统计栏中显示 OpenCode Go 用量。可在插件设置中选择显示 5 小时、每周和每月限额中的哪些，点击读数可查看重置时间并刷新。使用 DSH 主机端凭据中的 OPENCODE_API_KEY，需要有效的 OpenCode Go 订阅。"
+    "description": "在输入框下方的内置会话统计栏中显示 OpenCode Go 用量和估算的会话费用。可在插件设置中选择紧凑状态文字中显示哪些读数：费用、5 小时、每周和每月。点击读数始终打开会话费用和全部三个月度用量窗口，并显示重置时间和刷新按钮。使用 DSH 主机端凭据中的 OPENCODE_API_KEY。会话费用根据已记录的 token 数量按 OpenCode Go 模型费率估算为美元，可能与实际账单不同；用量功能需要有效的 OpenCode Go 订阅。"
   }
 }

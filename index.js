@@ -11,6 +11,11 @@ import {
   normalizeConfig,
   normalizePeriods,
 } from './usage.js'
+import {
+  PRICING_TTL_MS,
+  estimateSessionCost,
+  fetchGoPricing,
+} from './cost.js'
 
 const CHANNEL = '/opencode-usage'
 
@@ -52,8 +57,11 @@ export function apply(ctx, rawConfig) {
   const config = normalizeConfig(rawConfig)
   let cached
   let pending
+  let priceCache
+  let pricePending
 
   const snapshot = state => ({
+    showSessionCost: config.showSessionCost,
     periods: [...config.periods],
     refreshMs: REFRESH_INTERVAL_MS,
     credentialRef: config.credentialRef,
@@ -100,6 +108,7 @@ export function apply(ctx, rawConfig) {
 
   function readSettings() {
     return {
+      showSessionCost: config.showSessionCost,
       periods: [...config.periods],
       refreshMs: REFRESH_INTERVAL_MS,
       credentialRef: config.credentialRef,
@@ -108,12 +117,19 @@ export function apply(ctx, rawConfig) {
 
   async function saveSettings(payload) {
     if (payload === null || typeof payload !== 'object' || Array.isArray(payload)
-      || Object.keys(payload).some(key => key !== 'periods')) {
-      return rpcFailure('bad_request', 'saveSettings expects { periods: [...] }.')
+      || Object.keys(payload).some(key => key !== 'periods' && key !== 'showSessionCost')) {
+      return rpcFailure('bad_request', 'saveSettings expects { showSessionCost?: boolean, periods: [...] }.')
     }
-    let periods
+    let next
     try {
-      periods = normalizePeriods(payload.periods)
+      if (payload.showSessionCost !== undefined && typeof payload.showSessionCost !== 'boolean') {
+        throw new TypeError('showSessionCost must be true or false')
+      }
+      next = normalizeConfig({
+        ...config,
+        showSessionCost: payload.showSessionCost === undefined ? config.showSessionCost : payload.showSessionCost,
+        periods: normalizePeriods(payload.periods),
+      })
     } catch (error) {
       return rpcFailure('bad_request', errorMessage(error))
     }
@@ -123,11 +139,76 @@ export function apply(ctx, rawConfig) {
       return rpcFailure('unavailable', 'This profile cannot save plugin settings.')
     }
     try {
-      await editor.edit(entry, current => ({ ...current, periods }))
+      await editor.edit(entry, current => ({
+        ...current,
+        showSessionCost: next.showSessionCost,
+        periods: next.periods,
+      }))
     } catch (error) {
       return rpcFailure('save_failed', errorMessage(error))
     }
-    return rpcOk({ ...readSettings(), periods })
+    return rpcOk({ ...readSettings(), showSessionCost: next.showSessionCost, periods: next.periods })
+  }
+
+  async function readPricing(force) {
+    if (!force && priceCache !== undefined && Date.now() - priceCache.at < PRICING_TTL_MS) {
+      return { ok: true, prices: priceCache.prices }
+    }
+    if (pricePending !== undefined) return pricePending
+    pricePending = (async () => {
+      let token
+      try {
+        token = await resolveCredential(ctx, config.credentialRef)
+      } catch {
+        return { ok: false, error: { code: 'credential_error' } }
+      }
+      if (typeof token !== 'string' || token.trim() === '') {
+        return { ok: false, error: { code: 'missing_credentials' } }
+      }
+      const result = await fetchGoPricing({ token })
+      token = undefined
+      if (result.ok) {
+        priceCache = { at: Date.now(), prices: result.prices }
+        return result
+      }
+      // A failed refresh does not invalidate prices already read in this Host lifetime.
+      return priceCache === undefined ? result : { ok: true, prices: priceCache.prices }
+    })().finally(() => { pricePending = undefined })
+    return pricePending
+  }
+
+  function unavailableCost(reason, now = Date.now()) {
+    return {
+      status: 'unavailable',
+      reason,
+      currency: 'USD',
+      estimated: true,
+      amountUsd: null,
+      calls: 0,
+      fetchedAt: now,
+    }
+  }
+
+  async function readSessionCost(sessionId, force) {
+    let session
+    try {
+      const sessions = ctx.get('sessions')
+      session = typeof sessions?.get === 'function' ? sessions.get(sessionId) : undefined
+    } catch {
+      session = undefined
+    }
+    if (session === undefined) return unavailableCost('session_unavailable')
+    let events
+    try {
+      if (typeof session.snapshotEvents === 'function') events = session.snapshotEvents()
+      else if (typeof session.ownEvents === 'function') events = session.ownEvents()
+      else return unavailableCost('session_unavailable')
+    } catch {
+      return unavailableCost('session_unavailable')
+    }
+    const pricing = await readPricing(force)
+    if (!pricing.ok) return unavailableCost(pricing.error?.code || 'pricing_unavailable')
+    return { ...estimateSessionCost(events, pricing.prices), fetchedAt: Date.now() }
   }
 
   async function handle(endpoint, payload, _signal, peer) {
@@ -149,6 +230,15 @@ export function apply(ctx, rawConfig) {
           return rpcOk(readSettings())
         case 'saveSettings':
           return await saveSettings(payload)
+        case 'sessionCost': {
+          if (payload === null || typeof payload !== 'object' || Array.isArray(payload)
+            || typeof payload.sessionId !== 'string' || payload.sessionId === '' || payload.sessionId.length > 512
+            || Object.keys(payload).some(key => key !== 'sessionId' && key !== 'refresh')
+            || (payload.refresh !== undefined && typeof payload.refresh !== 'boolean')) {
+            return rpcFailure('bad_request', 'sessionCost expects { sessionId: string, refresh?: boolean }.')
+          }
+          return rpcOk(await readSessionCost(payload.sessionId, payload.refresh === true))
+        }
         default:
           return rpcFailure('not_found', `Unknown OpenCode usage endpoint ${JSON.stringify(endpoint)}.`)
       }

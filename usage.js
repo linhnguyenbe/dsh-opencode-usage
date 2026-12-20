@@ -23,7 +23,7 @@ export const CACHE_TTL_MS = 30_000
 export const REQUEST_TIMEOUT_MS = 12_000
 
 const CREDENTIAL_REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
-const CONFIG_KEYS = new Set(['periods', 'credentialRef'])
+const CONFIG_KEYS = new Set(['showSessionCost', 'periods', 'credentialRef'])
 
 function configError(message) {
   return new Error(`opencode-usage: ${message}`)
@@ -34,9 +34,11 @@ function isRecord(value) {
 }
 
 /**
- * Validate a list of shown windows, returning the unique entries in canonical order.
+ * Validate a list of usage windows shown in the compact status text, returning
+ * the unique entries in canonical order. An empty list is valid when Session
+ * cost is enabled; normalizeConfig enforces that at least one reading is shown.
  * @param {unknown} raw - configured window names.
- * @returns {string[]} canonical, non-empty selection.
+ * @returns {string[]} canonical selection.
  */
 export function normalizePeriods(raw) {
   if (!Array.isArray(raw)) {
@@ -52,31 +54,35 @@ export function normalizePeriods(raw) {
     }
     selected.add(period)
   }
-  if (selected.size === 0) {
-    throw configError('config.periods must enable at least one of rolling, weekly, or monthly')
-  }
   return PERIOD_KEYS.filter(period => selected.has(period))
 }
 
 /**
  * Validate the row configuration and apply defaults for omitted fields.
  * @param {unknown} raw - Loader row config.
- * @returns {{ periods: string[], credentialRef: string }} normalized configuration.
+ * @returns {{ showSessionCost: boolean, periods: string[], credentialRef: string }} normalized configuration.
  */
 export function normalizeConfig(raw) {
   const input = raw === undefined || raw === null ? {} : raw
   if (!isRecord(input)) throw configError('config must be a mapping')
   for (const key of Object.keys(input)) {
     if (!CONFIG_KEYS.has(key)) {
-      throw configError(`unknown config field ${JSON.stringify(key)}; expected periods and/or credentialRef`)
+      throw configError(`unknown config field ${JSON.stringify(key)}; expected showSessionCost, periods, and/or credentialRef`)
     }
   }
+  const showSessionCost = input.showSessionCost === undefined ? true : input.showSessionCost
+  if (typeof showSessionCost !== 'boolean') {
+    throw configError('config.showSessionCost must be true or false')
+  }
   const periods = input.periods === undefined ? [...PERIOD_KEYS] : normalizePeriods(input.periods)
+  if (!showSessionCost && periods.length === 0) {
+    throw configError('config must enable showSessionCost or at least one of rolling, weekly, or monthly')
+  }
   const credentialRef = input.credentialRef === undefined ? DEFAULT_CREDENTIAL_REF : input.credentialRef
   if (typeof credentialRef !== 'string' || !CREDENTIAL_REF_PATTERN.test(credentialRef)) {
     throw configError('config.credentialRef must be an environment-variable name such as OPENCODE_API_KEY')
   }
-  return { periods, credentialRef }
+  return { showSessionCost, periods, credentialRef }
 }
 
 /**

@@ -1,44 +1,77 @@
 # OpenCode usage
 
-Shows your OpenCode Go usage in DeepSeek Harness's built-in conversation stats line, beside the Activity and token-usage readings beneath the composer.
+Shows OpenCode Go usage windows and an estimated conversation cost in DeepSeek Harness's built-in stats line, beside the Activity and token-usage readings beneath the composer.
 
-The reading looks like:
+With every reading enabled, the compact status text looks like:
 
 ```text
-OpenCode 5h 30% · Weekly 50% · Monthly 25%
+OpenCode · Cost $0.4932 · 5h 7% · Weekly 29% · Monthly 14%
 ```
 
-Select the reading to see each limit's progress and reset countdown, plus when the figures were last refreshed. Use **Refresh** there to check again immediately.
+The cost is an estimate in USD; the percentage figures are your actual OpenCode Go limits. All values change with usage.
 
-## Configure which limits appear
+## Status text and the details panel
 
-Open **Plugins → OpenCode usage → Configure** and turn the 5-hour, weekly, and monthly limits on or off. At least one must remain on. Changes are saved to this bundle's row in the profile configuration.
+Select the OpenCode reading to open the details panel. It **always shows Session cost and all three usage windows**, each with its progress and reset countdown, plus when usage was last refreshed. Use **Refresh** there to check usage and pricing again immediately.
 
-The same values can be edited directly if you prefer:
+The checkboxes in settings only control the compact status text:
+
+- **Session cost** — shown first as `Cost $…`.
+- **5-hour limit** — shown as `5h …%`.
+- **Weekly limit** — shown as `Weekly …%`.
+- **Monthly limit** — shown as `Monthly …%`.
+
+Hiding a reading never removes it from the details panel. At least one reading must stay enabled in the status text.
+
+## Configure readings
+
+Open **Plugins → OpenCode usage → Configure** and turn readings on or off. Changes are saved to this bundle's row in the profile configuration.
+
+The same values can be edited directly:
 
 ```yaml
 - id: opencode-usage
   config:
+    showSessionCost: true
     periods:
       - rolling
       - weekly
+      - monthly
     credentialRef: OPENCODE_API_KEY
 ```
 
-`rolling` is the 5-hour window. Entries in `periods` are shown in the order 5-hour, weekly, monthly, regardless of their order in configuration.
+- `showSessionCost` defaults to `true`, including for existing configurations that predate the option.
+- `rolling` is the 5-hour window. Entries in `periods` are shown in the order 5-hour, weekly, monthly, regardless of their order in configuration.
+- `periods: []` is valid when `showSessionCost` is `true`, giving a cost-only status text. Disabling every reading is rejected.
+
+## Session cost estimate
+
+DSH records exact provider token counts for each finalized model call, but it does not persist a provider-invoiced dollar amount. This plugin estimates cost on the Host from those counts:
+
+1. It sums uncached input, cache-read, cache-write, and output tokens from `assistant/message` events in the current session. Reasoning tokens are already included in output and are not charged twice.
+2. It prices calls whose provider is `opencode-go` using the matching model's public rates from `https://opencode.ai/inference/go/v1/models`. Rates are USD per million tokens. Context-length overrides and catalog UTC peak multipliers are applied, with catalog prices cached for six hours.
+3. When several cache-write tiers exist, DSH does not record which tier applied, so the shortest listed tier is used. Time multipliers use the finalized assistant message's timestamp, which can differ slightly from request start around a boundary.
+
+The result is an **estimate**, not an invoice or a deduction from your OpenCode Go allowance. It includes only the current session's `opencode-go` model calls; it excludes other sessions, subagent child sessions, and free or Console-billed calls through other providers. If a session contains calls from another provider or an unknown model, the reading displays `Cost —` instead of showing a misleading partial total. Exact provider-reported cost, when available, may differ.
+
+Session cost updates when DSH's conversation token-usage projection changes. The details panel shows how many model calls contributed to the estimate. When there have been no billable model calls yet, it shows `$0.00`.
 
 ## Credentials and privacy
 
 - The plugin reads the credential reference in `credentialRef`, which defaults to `OPENCODE_API_KEY` — the reference DSH's own OpenCode Go provider setup uses. Store the key in DSH credentials; do not put the key itself in this plugin's configuration.
-- The Host half calls `https://opencode.ai/inference/go/v1/usage` with that key. The value never enters a configuration file, Client snapshot, or UI label. The browser only receives percentages, statuses, reset timestamps, and stable error codes. Upstream error bodies and internal exception details stay on the Host.
-- An active OpenCode Go subscription (Go, Go Plus, or Go Teams) is required. The endpoint reports the rolling 5-hour, weekly, and monthly meters. The plugin does not query Console credit balance or non-Go providers.
-- Readings refresh once a minute while the conversation is visible. The Host caches a successful response for up to 30 seconds so remounting the conversation does not send a redundant request.
+- The Host half calls OpenCode's Go usage and model-catalog endpoints with that key. The value never enters a configuration file, Client snapshot, or UI label. The browser receives percentages, statuses, reset timestamps, the numeric cost estimate and its call count, and stable error codes. Upstream error bodies and internal exception details stay on the Host.
+- Token counts are read only for pricing on the Host. Session content is never sent to OpenCode or returned to the Client by this plugin.
+- An active OpenCode Go subscription (Go, Go Plus, or Go Teams) is required for usage. The plugin does not query Console credit balance or non-Go providers.
+- Usage refreshes once a minute while the conversation is visible. The Host caches a successful usage response for up to 30 seconds and successful pricing for six hours.
 
 ## Troubleshooting
 
-Select the reading to see why it is unavailable. **Not connected** means the configured credential reference has no value. **API key rejected** means OpenCode returned HTTP 401. **Go plan required** means OpenCode refused the key for Go usage (HTTP 403). Temporary network failures are retried on the next refresh or when you select **Try again**.
+Select the reading for full status in the details panel.
 
-To stop the reading entirely, disable the OpenCode usage row or bundle in **Plugins**. Turning all three windows off is not supported because it would leave the plugin running with nothing to show.
+- **Usage unavailable** — **Not connected** means the configured credential reference has no value. **API key rejected** means OpenCode returned HTTP 401. **Go plan required** means OpenCode refused the key for Go usage (HTTP 403). Temporary network failures retry on the next refresh or **Try again**.
+- **Cost — / Session cost unavailable** — the details panel explains whether pricing could not be fetched, the session was not available, or the session used a non-Go or unknown model. Cost currently covers `opencode-go` calls only.
+
+To stop the plugin entirely, disable the OpenCode usage row or bundle in **Plugins**.
 
 ## License
 

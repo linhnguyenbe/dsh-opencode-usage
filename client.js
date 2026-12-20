@@ -16,11 +16,13 @@ window.__ModuleLoader__.load({
     const NS = 'opencodeUsage'
     const CHANNEL = '/opencode-usage'
     const PERIOD_KEYS = ['rolling', 'weekly', 'monthly']
+    const DISPLAY_KEYS = ['sessionCost', ...PERIOD_KEYS]
     const DEFAULT_CREDENTIAL_REF = 'OPENCODE_API_KEY'
 
     const DICTIONARIES = {
       en: {
         brand: 'OpenCode',
+        'label.sessionCost': 'Cost',
         'label.rolling': '5h',
         'label.weekly': 'Weekly',
         'label.monthly': 'Monthly',
@@ -32,10 +34,18 @@ window.__ModuleLoader__.load({
         'errorShort.network': 'Cannot reach OpenCode',
         'errorShort.unavailable': 'Usage unavailable',
         'summary.base': 'OpenCode usage.',
-        'summary.hint': 'Select for reset times and refresh.',
+        'summary.hint': 'Select for session cost, reset times, and refresh.',
         'summary.reading': '{label}: {percent}% used',
+        'summary.sessionCost': 'Session cost: {amount}, estimated.',
         'title': 'OpenCode usage',
         plan: 'Go',
+        'cost.session': 'Session cost',
+        'cost.loading': 'Estimating session cost…',
+        'cost.note': 'Estimated from {count} model calls at OpenCode Go rates.',
+        'cost.noCalls': 'No billable model calls yet.',
+        'cost.onlyGo': 'Available for OpenCode Go model calls only.',
+        'cost.pricingUnavailable': 'OpenCode Go pricing is unavailable right now.',
+        'cost.noSession': 'This session is not available on the Host.',
         'limit.rolling': '5-hour limit',
         'limit.weekly': 'Weekly limit',
         'limit.monthly': 'Monthly limit',
@@ -69,15 +79,16 @@ window.__ModuleLoader__.load({
         'error.unavailable.title': 'Usage unavailable',
         'error.unavailable.body': 'OpenCode returned an unexpected response. Try again shortly.',
         'settings.loading': 'Loading settings…',
-        'settings.summary': 'Choose which OpenCode Go usage windows appear in the stats line.',
+        'settings.summary': 'Choose which readings appear in the OpenCode stats text. The details panel always shows everything.',
         'settings.loadFailed': 'Could not load settings: {detail}',
-        'settings.intro': 'Choose which OpenCode Go usage windows appear in the conversation stats line beneath the composer.',
+        'settings.intro': 'Choose which readings appear in the compact OpenCode text beneath the composer.',
         'settings.legend': 'Show in the stats line',
+        'settings.sessionCost.desc': 'Estimated cost of this conversation in USD at OpenCode Go rates.',
         'settings.rolling.desc': 'The rolling 5-hour limit.',
         'settings.weekly.desc': 'Usage during the current week; resets Monday at 00:00 UTC.',
         'settings.monthly.desc': 'Usage during the current billing month.',
-        'settings.empty': 'Select at least one usage window.',
-        'settings.hint': 'Uses the {credential} credential from DSH; the key stays on the Host. Select the OpenCode reading in the stats line for reset times and to refresh.',
+        'settings.empty': 'Select at least one reading.',
+        'settings.hint': 'Uses the {credential} credential from DSH; the key stays on the Host. Selecting the reading always shows Session cost and all usage windows, with reset times and Refresh. These options only control the compact stats text.',
         'settings.save': 'Save changes',
         'settings.saving': 'Saving…',
         'settings.saved': 'Settings saved.',
@@ -87,6 +98,7 @@ window.__ModuleLoader__.load({
       },
       zh: {
         brand: 'OpenCode',
+        'label.sessionCost': '费用',
         'label.rolling': '5小时',
         'label.weekly': '每周',
         'label.monthly': '每月',
@@ -98,10 +110,18 @@ window.__ModuleLoader__.load({
         'errorShort.network': '无法连接 OpenCode',
         'errorShort.unavailable': '用量不可用',
         'summary.base': 'OpenCode 用量。',
-        'summary.hint': '点击查看重置时间并刷新。',
+        'summary.hint': '点击查看会话费用、重置时间并刷新。',
         'summary.reading': '{label}：已用 {percent}%',
+        'summary.sessionCost': '会话费用：约 {amount}。',
         'title': 'OpenCode 用量',
         plan: 'Go',
+        'cost.session': '会话费用',
+        'cost.loading': '正在估算会话费用…',
+        'cost.note': '按 OpenCode Go 费率，根据 {count} 次模型调用估算。',
+        'cost.noCalls': '暂无计费的模型调用。',
+        'cost.onlyGo': '仅支持 OpenCode Go 模型调用。',
+        'cost.pricingUnavailable': '暂时无法获取 OpenCode Go 费率。',
+        'cost.noSession': '主机端找不到此会话。',
         'limit.rolling': '5 小时限额',
         'limit.weekly': '每周限额',
         'limit.monthly': '每月限额',
@@ -135,15 +155,16 @@ window.__ModuleLoader__.load({
         'error.unavailable.title': '用量不可用',
         'error.unavailable.body': 'OpenCode 返回了意外的响应。请稍后重试。',
         'settings.loading': '正在加载设置…',
-        'settings.summary': '选择要在统计栏中显示的 OpenCode Go 用量窗口。',
+        'settings.summary': '选择 OpenCode 统计文字中显示的读数。详情面板始终显示全部信息。',
         'settings.loadFailed': '无法加载设置：{detail}',
-        'settings.intro': '选择要在输入框下方的会话统计栏中显示的 OpenCode Go 用量窗口。',
+        'settings.intro': '选择要在输入框下方紧凑的 OpenCode 统计文字中显示的读数。',
         'settings.legend': '在统计栏中显示',
+        'settings.sessionCost.desc': '按 OpenCode Go 费率估算此会话的美元费用。',
         'settings.rolling.desc': '滚动 5 小时限额。',
         'settings.weekly.desc': '当前周的用量，每周一 00:00 UTC 重置。',
         'settings.monthly.desc': '当前账单周期的用量。',
-        'settings.empty': '请至少选择一个用量窗口。',
-        'settings.hint': '使用 DSH 凭据中的 {credential}，密钥不会发送到浏览器。点击统计栏中的 OpenCode 读数可查看重置时间并刷新。',
+        'settings.empty': '请至少选择一个显示项。',
+        'settings.hint': '使用 DSH 凭据中的 {credential}，密钥不会发送到浏览器。点击读数始终显示会话费用和全部用量窗口，以及重置时间和刷新按钮；这些选项只控制紧凑的统计文字。',
         'settings.save': '保存更改',
         'settings.saving': '正在保存…',
         'settings.saved': '设置已保存。',
@@ -229,6 +250,17 @@ window.__ModuleLoader__.load({
 }
 .ocu-panel-rule { margin-bottom: 12px; border-top: 0.5px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l1)); }
 .ocu-panel-message { padding: 4px 0; color: var(--dsw-alias-label-secondary); }
+.ocu-cost {
+  display: flex; flex-direction: column; gap: 3px; margin-bottom: 14px; padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+.ocu-cost-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.ocu-cost-label { color: var(--dsw-alias-label-secondary); }
+.ocu-cost-value {
+  color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 18px;
+  font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ocu-cost-note { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; }
 .ocu-error { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .ocu-error-title { color: var(--dsw-alias-label-primary); font-weight: 500; }
 .ocu-error-body { margin: 0; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
@@ -331,6 +363,26 @@ window.__ModuleLoader__.load({
 
     function formatPercent(value) {
       return String(Math.round(value * 10) / 10)
+    }
+
+    function formatUsd(amount) {
+      if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return null
+      const digits = amount === 0 ? 2 : amount < 0.01 ? 6 : amount < 1 ? 4 : 2
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }).format(amount)
+    }
+
+    function costNote(t, cost) {
+      if (cost.status === 'ok') {
+        return cost.calls === 0 ? t('cost.noCalls') : t('cost.note', { count: cost.calls })
+      }
+      if (cost.reason === 'unsupported_models') return t('cost.onlyGo')
+      if (cost.reason === 'session_unavailable') return t('cost.noSession')
+      return t('cost.pricingUnavailable')
     }
 
     function formatReset(t, iso, now) {
@@ -448,8 +500,93 @@ window.__ModuleLoader__.load({
       return { snapshot, transportError, initialLoading, refreshing, refresh }
     }
 
-    function OpenCodeUsagePill({ t }) {
+    function useSessionCost(connection, sessionId, signalKey) {
+      const [cost, setCost] = useState(null)
+      const [transportError, setTransportError] = useState(null)
+      const [initialLoading, setInitialLoading] = useState(true)
+      const [refreshing, setRefreshing] = useState(false)
+      const mounted = useRef(true)
+      const sequence = useRef(0)
+
+      const request = useCallback(async manual => {
+        const id = ++sequence.current
+        if (manual) setRefreshing(true)
+        if (typeof sessionId !== 'string' || sessionId === '') {
+          if (mounted.current) {
+            setCost(null)
+            setTransportError({ code: 'session_unavailable' })
+            setInitialLoading(false)
+            if (manual) setRefreshing(false)
+          }
+          return
+        }
+        let result
+        try {
+          result = await connection.rpc.call(CHANNEL, 'sessionCost', { sessionId, refresh: manual === true })
+        } catch {
+          if (mounted.current && id === sequence.current) {
+            setTransportError({ code: 'transport' })
+            setInitialLoading(false)
+          }
+          if (mounted.current && manual) setRefreshing(false)
+          return
+        }
+        if (!mounted.current) return
+        if (id === sequence.current) {
+          if (result.ok) {
+            setCost(result.value)
+            setTransportError(null)
+          } else {
+            setTransportError({ code: result.error?.code || 'internal' })
+          }
+          setInitialLoading(false)
+        }
+        if (manual) setRefreshing(false)
+      }, [connection, sessionId])
+
+      useEffect(() => {
+        mounted.current = true
+        return () => {
+          mounted.current = false
+          sequence.current += 1
+        }
+      }, [request])
+
+      useEffect(() => {
+        // Never show one session's estimate while another session's request is pending.
+        sequence.current += 1
+        setCost(null)
+        setTransportError(null)
+        setInitialLoading(true)
+        setRefreshing(false)
+      }, [sessionId])
+
+      useEffect(() => {
+        void request(false)
+      }, [request, signalKey])
+
+      const refresh = useCallback(() => request(true), [request])
+      return { cost, transportError, initialLoading, refreshing, refresh }
+    }
+
+    function OpenCodeUsagePill({ t, sessionId, useProjection }) {
+      const tokenUsage = useProjection('tokenUsage')
+      const usageSignal = tokenUsage === undefined || tokenUsage === null
+        ? 'pending'
+        : [
+            tokenUsage.uncachedInputTokens ?? 0,
+            tokenUsage.outputTokens ?? 0,
+            tokenUsage.cacheReadTokens ?? 0,
+            tokenUsage.cacheWriteTokens ?? 0,
+          ].join(':')
       const { snapshot, transportError, initialLoading, refreshing, refresh } = useUsage(connection)
+      const {
+        cost,
+        transportError: costTransportError,
+        initialLoading: costInitialLoading,
+        refreshing: costRefreshing,
+        refresh: refreshCost,
+      } = useSessionCost(connection, sessionId, usageSignal)
       const [open, setOpen] = useState(false)
       const [position, setPosition] = useState(null)
       const [now, setNow] = useState(() => Date.now())
@@ -463,6 +600,8 @@ window.__ModuleLoader__.load({
         const configured = snapshot?.periods
         return Array.isArray(configured) ? PERIOD_KEYS.filter(key => configured.includes(key)) : PERIOD_KEYS
       }, [snapshot])
+      const showSessionCost = snapshot?.showSessionCost !== false
+      const allPeriods = PERIOD_KEYS
 
       const effectiveError = transportError || snapshot?.error || null
       const credentialRef = typeof snapshot?.credentialRef === 'string' ? snapshot.credentialRef : DEFAULT_CREDENTIAL_REF
@@ -470,6 +609,15 @@ window.__ModuleLoader__.load({
       const ready = usage !== null && usage !== undefined
       const loading = !ready && effectiveError === null && (initialLoading || snapshot === null)
       const copy = effectiveError === null ? null : errorCopy(t, effectiveError, credentialRef)
+      const effectiveCost = costTransportError === null ? cost : { status: 'unavailable', reason: costTransportError.code }
+      const costReady = effectiveCost?.status === 'ok' && formatUsd(effectiveCost.amountUsd) !== null
+      const costLoading = effectiveCost === null && costInitialLoading
+      const costDisplay = costReady ? formatUsd(effectiveCost.amountUsd) : null
+      const busy = refreshing || costRefreshing
+      const refreshAll = () => {
+        void refresh()
+        void refreshCost()
+      }
 
       const reposition = useCallback(() => {
         const trigger = buttonRef.current
@@ -547,7 +695,7 @@ window.__ModuleLoader__.load({
         if (panel === null || panel.contains(document.activeElement)) return
         const target = refreshButtonRef.current || panel
         target.focus({ preventScroll: true })
-      }, [open, ready, refreshing, effectiveError])
+      }, [open, ready, busy, effectiveError])
 
       useEffect(() => {
         if (!open) return undefined
@@ -599,34 +747,54 @@ window.__ModuleLoader__.load({
         }
       }, [open])
 
-      const stateLabel = loading ? t('checking') : copy?.short ?? t('errorShort.unavailable')
       const baseSummary = t('summary.base')
       const hint = t('summary.hint')
-      let ariaLabel = baseSummary + ' ' + stateLabel
+      const ariaParts = []
+      if (costReady) ariaParts.push(t('summary.sessionCost', { amount: costDisplay }))
+      else if (effectiveCost !== null) ariaParts.push(t('cost.session') + ': ' + costNote(t, effectiveCost))
+      else ariaParts.push(t('cost.session') + ': ' + t('cost.loading'))
       if (ready) {
-        const parts = []
-        for (const period of periods) {
+        for (const period of allPeriods) {
           const meter = usage[period]
           if (meter === undefined) continue
-          parts.push(t('summary.reading', {
+          ariaParts.push(t('summary.reading', {
             label: t('limit.' + period),
             percent: formatPercent(meter.percent),
           }) + (toneFor(meter) === 'limit' ? ' (' + t('limitReached') + ')' : '') + '.')
         }
-        ariaLabel = [baseSummary, ...parts, hint].join(' ')
       } else if (copy !== null) {
-        ariaLabel = [baseSummary, copy.title + '.', copy.body, hint].join(' ')
+        ariaParts.push(copy.title + '.', copy.body)
       } else {
-        ariaLabel = [baseSummary, stateLabel, hint].join(' ')
+        ariaParts.push(t('checking'))
       }
+      const ariaLabel = [baseSummary, ...ariaParts, hint].join(' ')
 
       const label = [h('span', { key: 'brand', className: 'ocu-brand' }, t('brand'))]
+      let hasInlineReading = false
+      const addSeparator = key => {
+        label.push(h('span', { key: 'sep-' + key, className: 'ocu-sep', 'aria-hidden': 'true' }, '·'))
+      }
+      if (showSessionCost) {
+        if (costReady) {
+          addSeparator('cost')
+          label.push(h('span', { key: 'cost', className: 'ocu-reading' },
+            t('label.sessionCost') + ' ',
+            h('span', { key: 'value', className: 'ocu-value' }, costDisplay)))
+          hasInlineReading = true
+        } else if (!costLoading) {
+          addSeparator('cost')
+          label.push(h('span', { key: 'cost', className: 'ocu-reading' },
+            t('label.sessionCost') + ' ',
+            h('span', { key: 'value', className: 'ocu-value' }, '—')))
+          hasInlineReading = true
+        }
+      }
       if (ready) {
         for (const period of periods) {
           const meter = usage[period]
           if (meter === undefined) continue
           const tone = toneFor(meter)
-          label.push(h('span', { key: 'sep-' + period, className: 'ocu-sep', 'aria-hidden': 'true' }, '·'))
+          addSeparator(period)
           const reading = [
             t('label.' + period) + ' ',
             h('span', { key: 'value', className: 'ocu-value' }, formatPercent(meter.percent) + '%'),
@@ -635,18 +803,39 @@ window.__ModuleLoader__.load({
             reading.push(h('span', { key: 'limit', className: 'ocu-limit-note' }, ' (' + t('limitReached') + ')'))
           }
           label.push(h('span', { key: period, className: 'ocu-reading' }, reading))
+          hasInlineReading = true
         }
-      } else {
+      }
+      if (effectiveError !== null && periods.length > 0) {
+        addSeparator('usage-state')
+        label.push(h('span', { key: 'usage-state', className: 'ocu-state' }, copy?.short ?? t('errorShort.unavailable')))
+        hasInlineReading = true
+      }
+      if (!hasInlineReading) {
         label.push(h('span', { key: 'sep-state', className: 'ocu-sep', 'aria-hidden': 'true' }, '·'))
-        label.push(h('span', { key: 'state', className: 'ocu-state' }, stateLabel))
+        let pendingLabel = t('checking')
+        if (costLoading && showSessionCost) pendingLabel = t('cost.loading')
+        else if (loading) pendingLabel = t('checking')
+        else if (copy !== null) pendingLabel = copy.short
+        label.push(h('span', { key: 'state', className: 'ocu-state' }, pendingLabel))
       }
 
       let panel = null
       if (open) {
-        let body
+        const costPending = effectiveCost === null || costLoading
+        const costValue = costReady ? costDisplay : costPending ? '…' : '—'
+        const costMessage = costReady
+          ? costNote(t, effectiveCost)
+          : costPending ? t('cost.loading') : costNote(t, effectiveCost)
+        const costBlock = h('div', { className: 'ocu-cost' },
+          h('div', { className: 'ocu-cost-head' },
+            h('span', { className: 'ocu-cost-label' }, t('cost.session')),
+            h('span', { className: 'ocu-cost-value' }, costValue)),
+          h('div', { className: 'ocu-cost-note' }, costMessage))
+        let usageBody
         if (ready) {
-          body = h(React.Fragment, null,
-            h('div', { className: 'ocu-meters' }, periods.map(period => {
+          usageBody = h(React.Fragment, null,
+            h('div', { className: 'ocu-meters' }, allPeriods.map(period => {
               const meter = usage[period]
               if (meter === undefined) return null
               const tone = toneFor(meter)
@@ -680,24 +869,24 @@ window.__ModuleLoader__.load({
               h('button', {
                 ref: refreshButtonRef,
                 type: 'button', className: 'ocu-btn ocu-btn-secondary ocu-btn-small',
-                'aria-disabled': refreshing || transportError !== null ? 'true' : undefined,
-                onClick: () => { if (!refreshing && transportError === null) void refresh() },
-              }, refreshing ? t('refreshing') : t('refresh'))))
+                'aria-disabled': busy || transportError !== null ? 'true' : undefined,
+                onClick: () => { if (!busy && transportError === null) refreshAll() },
+              }, busy ? t('refreshing') : t('refresh'))))
         } else if (copy !== null) {
-          body = h('div', { className: 'ocu-error', role: 'alert' },
+          usageBody = h('div', { className: 'ocu-error', role: 'alert' },
             h('div', { className: 'ocu-error-title' }, copy.title),
             h('p', { className: 'ocu-error-body' }, copy.body),
             h('button', {
               ref: refreshButtonRef,
               type: 'button', className: 'ocu-btn ocu-btn-secondary ocu-btn-small',
-              'aria-disabled': refreshing ? 'true' : undefined,
-              onClick: () => { if (!refreshing) void refresh() },
-            }, refreshing ? t('refreshing') : t('retry')))
+              'aria-disabled': busy ? 'true' : undefined,
+              onClick: () => { if (!busy) refreshAll() },
+            }, busy ? t('refreshing') : t('retry')))
         } else {
-          body = h('div', { className: 'ocu-panel-message', role: 'status' }, t('checking'))
+          usageBody = h('div', { className: 'ocu-panel-message', role: 'status' }, t('checking'))
         }
         panel = createPortal(h('div', {
-          id: dialogId, ref: panelRef, role: 'dialog', 'aria-label': t('title'), 'aria-busy': refreshing || undefined,
+          id: dialogId, ref: panelRef, role: 'dialog', 'aria-label': t('title'), 'aria-busy': busy || undefined,
           className: 'ocu-panel', tabIndex: -1,
           style: {
             left: position === null ? 0 : position.left,
@@ -709,7 +898,8 @@ window.__ModuleLoader__.load({
           h('span', { className: 'ocu-panel-title' }, h(UsageIcon), h('span', null, t('title'))),
           ready ? h('span', { className: 'ocu-badge' }, t('plan')) : null),
         h('div', { className: 'ocu-panel-rule', 'aria-hidden': 'true' }),
-        body), document.body)
+        costBlock,
+        usageBody), document.body)
       }
 
       return h(React.Fragment, null,
@@ -735,8 +925,25 @@ window.__ModuleLoader__.load({
       return left.length === right.length && left.every((value, index) => value === right[index])
     }
 
-    function canonicalPeriods(value) {
-      return Array.isArray(value) ? PERIOD_KEYS.filter(key => value.includes(key)) : []
+    function canonicalKeys(keys) {
+      return DISPLAY_KEYS.filter(key => keys.includes(key))
+    }
+
+    function canonicalSelection(value) {
+      if (value === null || typeof value !== 'object') return []
+      const selected = []
+      if (value.showSessionCost !== false) selected.push('sessionCost')
+      if (Array.isArray(value.periods)) {
+        for (const period of PERIOD_KEYS) if (value.periods.includes(period)) selected.push(period)
+      }
+      return selected
+    }
+
+    function selectionConfig(selection) {
+      return {
+        showSessionCost: selection.includes('sessionCost'),
+        periods: PERIOD_KEYS.filter(key => selection.includes(key)),
+      }
     }
 
     function OpenCodeUsageForm({ t }) {
@@ -760,12 +967,12 @@ window.__ModuleLoader__.load({
           if (!mounted.current || sequence !== loadSequence.current) return
           if (!result.ok) throw new Error(result.error?.message || 'The settings request failed.')
           const value = result.value || {}
-          const periods = canonicalPeriods(value.periods)
-          if (periods.length === 0) throw new Error('The plugin returned no selected usage windows.')
+          const selection = canonicalSelection(value)
+          if (selection.length === 0) throw new Error('The plugin returned no selected readings.')
           setState({
             phase: 'ready',
-            saved: periods,
-            draft: periods,
+            saved: selection,
+            draft: selection,
             credentialRef: typeof value.credentialRef === 'string' ? value.credentialRef : DEFAULT_CREDENTIAL_REF,
             saving: false,
             notice: null,
@@ -794,7 +1001,7 @@ window.__ModuleLoader__.load({
           if (previous.phase !== 'ready' || previous.saving) return previous
           const draft = previous.draft.includes(key)
             ? previous.draft.filter(value => value !== key)
-            : canonicalPeriods([...previous.draft, key])
+            : canonicalKeys([...previous.draft, key])
           return { ...previous, draft, notice: null, error: null }
         })
       }, [])
@@ -807,12 +1014,12 @@ window.__ModuleLoader__.load({
 
       const save = useCallback(async () => {
         if (!canSave) return
-        const desired = canonicalPeriods(state.draft)
+        const desired = canonicalKeys(state.draft)
         setState(previous => ({ ...previous, saving: true, notice: null, error: null }))
         let saved = false
         let failure = null
         try {
-          const result = await connection.rpc.call(CHANNEL, 'saveSettings', { periods: desired })
+          const result = await connection.rpc.call(CHANNEL, 'saveSettings', selectionConfig(desired))
           if (result.ok) saved = true
           else failure = result.error?.message || 'The settings request failed.'
         } catch (error) {
@@ -826,7 +1033,7 @@ window.__ModuleLoader__.load({
             if (!mounted.current) return
             try {
               const current = await connection.rpc.call(CHANNEL, 'getSettings', null)
-              if (current.ok && samePeriods(canonicalPeriods(current.value?.periods), desired)) {
+              if (current.ok && samePeriods(canonicalSelection(current.value), desired)) {
                 saved = true
                 failure = null
                 break
@@ -855,8 +1062,8 @@ window.__ModuleLoader__.load({
               h('p', { className: 'ocu-intro' }, t('settings.intro')),
               h('fieldset', { className: 'ocu-fieldset', disabled: saving },
                 h('legend', { className: 'ocu-legend' }, t('settings.legend')),
-                h('div', { className: 'ocu-options' }, PERIOD_KEYS.map(key => {
-                  const id = 'ocu-period-' + key
+                h('div', { className: 'ocu-options' }, DISPLAY_KEYS.map(key => {
+                  const id = 'ocu-reading-' + key
                   const checked = state.draft.includes(key)
                   return h('label', {
                     key, htmlFor: id,
@@ -868,7 +1075,7 @@ window.__ModuleLoader__.load({
                     onChange: () => toggle(key),
                   }),
                   h('span', { className: 'ocu-option-text' },
-                    h('span', { className: 'ocu-option-title' }, t('limit.' + key)),
+                    h('span', { className: 'ocu-option-title' }, key === 'sessionCost' ? t('cost.session') : t('limit.' + key)),
                     h('span', { id: id + '-desc', className: 'ocu-option-desc' }, t('settings.' + key + '.desc'))))
                 }))),
               state.draft.length === 0
