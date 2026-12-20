@@ -21,6 +21,8 @@ window.__ModuleLoader__.load({
     const DEFAULT_COST_PRECISION = 2
     const MIN_COST_PRECISION = 0
     const MAX_COST_PRECISION = 6
+    const PLAN_KEYS = ['go', 'go-plus', 'go-teams']
+    const DEFAULT_PLAN = 'go'
 
     const DICTIONARIES = {
       en: {
@@ -41,7 +43,9 @@ window.__ModuleLoader__.load({
         'summary.reading': '{label}: {percent}% used',
         'summary.sessionCost': 'Session cost: {amount}, estimated.',
         'title': 'OpenCode usage',
-        plan: 'Go',
+        'plan.go': 'Go',
+        'plan.go-plus': 'Go Plus',
+        'plan.go-teams': 'Go Teams',
         'cost.session': 'Session cost',
         'cost.loading': 'Estimating session cost…',
         'cost.note': 'Estimated from {count} model calls at OpenCode Go rates.',
@@ -92,6 +96,8 @@ window.__ModuleLoader__.load({
         'settings.precision.title': 'Cost precision',
         'settings.precision.desc': 'Decimal places shown for Session cost, from 0 to 6. Defaults to 2.',
         'settings.precision.invalid': 'Enter a whole number from 0 to 6.',
+        'settings.plan.title': 'Subscription plan',
+        'settings.plan.desc': 'Controls the badge in the details panel. OpenCode does not report your Go tier, so choose the plan you subscribe to.',
         'settings.rolling.desc': 'The rolling 5-hour limit.',
         'settings.weekly.desc': 'Usage during the current week; resets Monday at 00:00 UTC.',
         'settings.monthly.desc': 'Usage during the current billing month.',
@@ -122,7 +128,9 @@ window.__ModuleLoader__.load({
         'summary.reading': '{label}：已用 {percent}%',
         'summary.sessionCost': '会话费用：约 {amount}。',
         'title': 'OpenCode 用量',
-        plan: 'Go',
+        'plan.go': 'Go',
+        'plan.go-plus': 'Go Plus',
+        'plan.go-teams': 'Go Teams',
         'cost.session': '会话费用',
         'cost.loading': '正在估算会话费用…',
         'cost.note': '按 OpenCode Go 费率，根据 {count} 次模型调用估算。',
@@ -173,6 +181,8 @@ window.__ModuleLoader__.load({
         'settings.precision.title': '费用精度',
         'settings.precision.desc': '会话费用显示的小数位数，范围为 0 到 6，默认为 2。',
         'settings.precision.invalid': '请输入 0 到 6 之间的整数。',
+        'settings.plan.title': '订阅套餐',
+        'settings.plan.desc': '控制详情面板中的徽标。OpenCode 不会报告你的 Go 套餐级别，请选择你订阅的套餐。',
         'settings.rolling.desc': '滚动 5 小时限额。',
         'settings.weekly.desc': '当前周的用量，每周一 00:00 UTC 重置。',
         'settings.monthly.desc': '当前账单周期的用量。',
@@ -337,6 +347,14 @@ window.__ModuleLoader__.load({
 .ocu-precision-input::-webkit-inner-spin-button, .ocu-precision-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .ocu-precision-input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .ocu-precision-input:disabled { opacity: .55; cursor: default; }
+.ocu-select {
+  box-sizing: border-box; min-width: 112px; flex: none; padding: 6px 8px;
+  border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l1));
+  border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 13px; line-height: 18px; cursor: pointer;
+}
+.ocu-select:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.ocu-select:disabled { opacity: .55; cursor: default; }
 .ocu-banner {
   padding: 8px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
   background: var(--dsw-alias-bg-layer-1); font-size: 12px; line-height: 18px; overflow-wrap: anywhere;
@@ -661,6 +679,7 @@ window.__ModuleLoader__.load({
       const costPrecision = Number.isInteger(rawPrecision) && rawPrecision >= MIN_COST_PRECISION && rawPrecision <= MAX_COST_PRECISION
         ? rawPrecision
         : DEFAULT_COST_PRECISION
+      const plan = typeof snapshot?.plan === 'string' && PLAN_KEYS.includes(snapshot.plan) ? snapshot.plan : DEFAULT_PLAN
       const compact = performanceMode === 'compact'
       const allPeriods = PERIOD_KEYS
 
@@ -954,7 +973,7 @@ window.__ModuleLoader__.load({
         },
         h('div', { className: 'ocu-panel-head' },
           h('span', { className: 'ocu-panel-title' }, h('span', null, t('title'))),
-          ready ? h('span', { className: 'ocu-badge' }, t('plan')) : null),
+          ready ? h('span', { className: 'ocu-badge' }, t('plan.' + plan)) : null),
         h('div', { className: 'ocu-panel-rule', 'aria-hidden': 'true' }),
         costBlock,
         usageBody), document.body)
@@ -1013,6 +1032,10 @@ window.__ModuleLoader__.load({
       return validPrecision(Number(text))
     }
 
+    function validPlan(value) {
+      return typeof value === 'string' && PLAN_KEYS.includes(value) ? value : DEFAULT_PLAN
+    }
+
     function OpenCodeUsageForm({ t }) {
       const [state, setState] = useState({
         phase: 'loading',
@@ -1020,6 +1043,8 @@ window.__ModuleLoader__.load({
         draft: [],
         savedPrecision: DEFAULT_COST_PRECISION,
         draftPrecision: String(DEFAULT_COST_PRECISION),
+        savedPlan: DEFAULT_PLAN,
+        draftPlan: DEFAULT_PLAN,
         credentialRef: DEFAULT_CREDENTIAL_REF,
         saving: false,
         notice: null,
@@ -1039,12 +1064,15 @@ window.__ModuleLoader__.load({
           const selection = canonicalSelection(value)
           if (selection.length === 0) throw new Error('The plugin returned no selected readings.')
           const precision = validPrecision(value.costPrecision) ?? DEFAULT_COST_PRECISION
+          const plan = validPlan(value.plan)
           setState({
             phase: 'ready',
             saved: selection,
             draft: selection,
             savedPrecision: precision,
             draftPrecision: String(precision),
+            savedPlan: plan,
+            draftPlan: plan,
             credentialRef: typeof value.credentialRef === 'string' ? value.credentialRef : DEFAULT_CREDENTIAL_REF,
             saving: false,
             notice: null,
@@ -1067,7 +1095,9 @@ window.__ModuleLoader__.load({
 
       const draftPrecisionNumber = parsePrecisionText(state.draftPrecision)
       const dirty = state.phase === 'ready' && (
-        !samePeriods(state.saved, state.draft) || draftPrecisionNumber !== state.savedPrecision
+        !samePeriods(state.saved, state.draft)
+        || draftPrecisionNumber !== state.savedPrecision
+        || state.draftPlan !== state.savedPlan
       )
       const canSave = dirty && state.draft.length > 0 && draftPrecisionNumber !== null && !state.saving
 
@@ -1087,12 +1117,20 @@ window.__ModuleLoader__.load({
           : { ...previous, draftPrecision: value, notice: null, error: null })
       }, [])
 
+      const changePlan = useCallback(value => {
+        const plan = validPlan(value)
+        setState(previous => previous.phase !== 'ready' || previous.saving
+          ? previous
+          : { ...previous, draftPlan: plan, notice: null, error: null })
+      }, [])
+
       const reset = useCallback(() => {
         setState(previous => previous.phase === 'ready' && !previous.saving
           ? {
               ...previous,
               draft: [...previous.saved],
               draftPrecision: String(previous.savedPrecision),
+              draftPlan: previous.savedPlan,
               notice: null,
               error: null,
             }
@@ -1103,6 +1141,7 @@ window.__ModuleLoader__.load({
         if (!canSave) return
         const desired = canonicalKeys(state.draft)
         const desiredPrecision = draftPrecisionNumber
+        const desiredPlan = validPlan(state.draftPlan)
         setState(previous => ({ ...previous, saving: true, notice: null, error: null }))
         let saved = false
         let failure = null
@@ -1110,6 +1149,7 @@ window.__ModuleLoader__.load({
           const result = await connection.rpc.call(CHANNEL, 'saveSettings', {
             ...selectionConfig(desired),
             costPrecision: desiredPrecision,
+            plan: desiredPlan,
           })
           if (result.ok) saved = true
           else failure = result.error?.message || 'The settings request failed.'
@@ -1125,7 +1165,8 @@ window.__ModuleLoader__.load({
             try {
               const current = await connection.rpc.call(CHANNEL, 'getSettings', null)
               if (current.ok && samePeriods(canonicalSelection(current.value), desired)
-                && current.value?.costPrecision === desiredPrecision) {
+                && current.value?.costPrecision === desiredPrecision
+                && current.value?.plan === desiredPlan) {
                 saved = true
                 failure = null
                 break
@@ -1143,12 +1184,14 @@ window.__ModuleLoader__.load({
               draft: desired,
               savedPrecision: desiredPrecision,
               draftPrecision: String(desiredPrecision),
+              savedPlan: desiredPlan,
+              draftPlan: desiredPlan,
               saving: false,
               notice: 'saved',
               error: null,
             }
           : { ...previous, saving: false, notice: null, error: failure || 'The settings were not saved.' })
-      }, [canSave, connection, draftPrecisionNumber, state.draft])
+      }, [canSave, connection, draftPrecisionNumber, state.draft, state.draftPlan])
 
       const saving = state.saving
       return h('div', { className: 'ocu-config' },
@@ -1197,6 +1240,18 @@ window.__ModuleLoader__.load({
                   'aria-describedby': 'ocu-cost-precision-desc' + (draftPrecisionNumber === null ? ' ocu-cost-precision-error' : ''),
                   onChange: event => changePrecision(event.target.value),
                 })),
+              h('div', { className: 'ocu-precision' },
+                h('div', { className: 'ocu-precision-text' },
+                  h('label', { htmlFor: 'ocu-subscription-plan', className: 'ocu-option-title' }, t('settings.plan.title')),
+                  h('span', { id: 'ocu-subscription-plan-desc', className: 'ocu-option-desc' }, t('settings.plan.desc'))),
+                h('select', {
+                  id: 'ocu-subscription-plan',
+                  className: 'ocu-select',
+                  value: state.draftPlan,
+                  disabled: saving,
+                  'aria-describedby': 'ocu-subscription-plan-desc',
+                  onChange: event => changePlan(event.target.value),
+                }, PLAN_KEYS.map(key => h('option', { key, value: key }, t('plan.' + key))))),
               state.draft.length === 0
                 ? h('div', { className: 'ocu-validation', role: 'alert' }, t('settings.empty'))
                 : null,

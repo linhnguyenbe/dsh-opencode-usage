@@ -18,7 +18,7 @@ The cost is an estimate in USD; the percentage figures are your actual OpenCode 
 
 ## Status text and the details panel
 
-Select the dollar-sign reading to open the details panel. It **always shows Session cost and all three usage windows**, each with its label, progress and reset countdown, plus when usage was last refreshed. The details panel stays fully labeled even when DSH's Performance & usage mode is Compact. Use **Refresh** there to check usage and pricing again immediately.
+Select the dollar-sign reading to open the details panel. It **always shows Session cost and all three usage windows**, each with its label, progress and reset countdown, plus when usage was last refreshed. Its header badge reflects your configured **Subscription plan**: `Go`, `Go Plus`, or `Go Teams`. The details panel stays fully labeled even when DSH's Performance & usage mode is Compact. Use **Refresh** there to check usage and pricing again immediately.
 
 The checkboxes in settings only control the status text:
 
@@ -33,7 +33,7 @@ The plugin only reads the existing `ui-chat` setting through DSH's Client `confi
 
 ## Configure readings
 
-Open **Plugins → OpenCode usage → Configure** and turn readings on or off, or edit **Cost precision**. Changes are saved to this bundle's row in the profile configuration.
+Open **Plugins → OpenCode usage → Configure** and turn readings on or off, edit **Cost precision**, or choose your **Subscription plan** for the details badge. Changes are saved to this bundle's row in the profile configuration.
 
 The same values can be edited directly:
 
@@ -42,6 +42,7 @@ The same values can be edited directly:
   config:
     showSessionCost: true
     costPrecision: 2
+    plan: go
     periods:
       - rolling
       - weekly
@@ -51,6 +52,7 @@ The same values can be edited directly:
 
 - `showSessionCost` defaults to `true`, including for existing configurations that predate the option.
 - `costPrecision` is the number of decimal places shown for USD Session cost, from `0` through `6`. It defaults to `2`, so an estimate of `0.59` dollars is shown in detailed text and the details panel as `$0.59`, and as `0.59` in Compact text. Precision `4` shows `$0.5819` in detailed text and details (`0.5819` in Compact), and precision `0` rounds to whole dollars.
+- `plan` selects the badge shown in the details-panel header once usage is available: `go` (default) shows `Go`, `go-plus` shows `Go Plus`, and `go-teams` shows `Go Teams`. It is a display setting only and does not change readings, cost rates, limits, or billing. OpenCode's Go usage response reports only the usage meters, and its public model catalog lists limits for every tier rather than the caller's tier, so the plugin cannot detect the subscription plan automatically. Choose the plan you subscribe to in Configure.
 - `rolling` is the 5-hour window. Entries in `periods` are shown in the order 5-hour, weekly, monthly, regardless of their order in configuration.
 - `periods: []` is valid when `showSessionCost` is `true`, giving a cost-only status text. Disabling every reading is rejected.
 
@@ -71,7 +73,7 @@ Session cost updates when DSH's conversation token-usage projection changes and 
 ## Credentials and privacy
 
 - The plugin reads the credential reference in `credentialRef`, which defaults to `OPENCODE_API_KEY` — the reference DSH's own OpenCode Go provider setup uses. Store the key in DSH credentials; do not put the key itself in this plugin's configuration.
-- The Host half calls OpenCode's Go usage and model-catalog endpoints with that key. The value never enters a configuration file, Client snapshot, or UI label. The browser receives percentages, statuses, reset timestamps, the numeric cost estimate, its call count and session count, and stable error codes. Upstream error bodies and internal exception details stay on the Host.
+- The Host half calls OpenCode's Go usage and model-catalog endpoints with that key. The value never enters a configuration file, Client snapshot, or UI label. The browser receives percentages, statuses, reset timestamps, the numeric cost estimate, its call count and session count, the locally selected badge plan, and stable error codes. Upstream error bodies and internal exception details stay on the Host.
 - Token counts from the current session and its local subagent logs are read only for pricing on the Host. Session content is never sent to OpenCode or returned to the Client by this plugin.
 - An active OpenCode Go subscription (Go, Go Plus, or Go Teams) is required for usage. The plugin does not query Console credit balance or non-Go providers.
 - Usage refreshes once a minute while the conversation is visible. The Host caches a successful usage response for up to 30 seconds and successful pricing for six hours.

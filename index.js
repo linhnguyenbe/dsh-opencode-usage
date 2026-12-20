@@ -64,6 +64,7 @@ export function apply(ctx, rawConfig) {
     showSessionCost: config.showSessionCost,
     costPrecision: config.costPrecision,
     periods: [...config.periods],
+    plan: config.plan,
     refreshMs: REFRESH_INTERVAL_MS,
     credentialRef: config.credentialRef,
     usage: state?.usage ?? null,
@@ -112,6 +113,7 @@ export function apply(ctx, rawConfig) {
       showSessionCost: config.showSessionCost,
       costPrecision: config.costPrecision,
       periods: [...config.periods],
+      plan: config.plan,
       refreshMs: REFRESH_INTERVAL_MS,
       credentialRef: config.credentialRef,
     }
@@ -119,8 +121,8 @@ export function apply(ctx, rawConfig) {
 
   async function saveSettings(payload) {
     if (payload === null || typeof payload !== 'object' || Array.isArray(payload)
-      || Object.keys(payload).some(key => !['showSessionCost', 'costPrecision', 'periods'].includes(key))) {
-      return rpcFailure('bad_request', 'saveSettings expects { showSessionCost?: boolean, costPrecision?: integer, periods: [...] }.')
+      || Object.keys(payload).some(key => !['showSessionCost', 'costPrecision', 'periods', 'plan'].includes(key))) {
+      return rpcFailure('bad_request', 'saveSettings expects { showSessionCost?: boolean, costPrecision?: integer, periods: [...], plan?: string }.')
     }
     let next
     try {
@@ -132,6 +134,7 @@ export function apply(ctx, rawConfig) {
         showSessionCost: payload.showSessionCost === undefined ? config.showSessionCost : payload.showSessionCost,
         costPrecision: payload.costPrecision === undefined ? config.costPrecision : payload.costPrecision,
         periods: normalizePeriods(payload.periods),
+        plan: payload.plan === undefined ? config.plan : payload.plan,
       })
     } catch (error) {
       return rpcFailure('bad_request', errorMessage(error))
@@ -147,6 +150,7 @@ export function apply(ctx, rawConfig) {
         showSessionCost: next.showSessionCost,
         costPrecision: next.costPrecision,
         periods: next.periods,
+        plan: next.plan,
       }))
     } catch (error) {
       return rpcFailure('save_failed', errorMessage(error))
@@ -156,6 +160,7 @@ export function apply(ctx, rawConfig) {
       showSessionCost: next.showSessionCost,
       costPrecision: next.costPrecision,
       periods: next.periods,
+      plan: next.plan,
     })
   }
 

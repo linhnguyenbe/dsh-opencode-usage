@@ -1,6 +1,6 @@
 {
   "name": "@local/opencode-usage",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Show OpenCode Go usage windows and estimated session cost, including local subagents, in the conversation stats line.",
   "license": "MIT",

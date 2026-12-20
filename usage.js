@@ -10,6 +10,12 @@ export const USAGE_ENDPOINT = 'https://opencode.ai/inference/go/v1/usage'
 /** Canonical order of the three Go limits, also used for rendering. */
 export const PERIOD_KEYS = Object.freeze(['rolling', 'weekly', 'monthly'])
 
+/** Go plans the details badge can display. */
+export const PLAN_KEYS = Object.freeze(['go', 'go-plus', 'go-teams'])
+
+/** Badge plan shown when the configuration does not select one. */
+export const DEFAULT_PLAN = 'go'
+
 /** Credential reference shared with DSH's OpenCode Go provider configuration. */
 export const DEFAULT_CREDENTIAL_REF = 'OPENCODE_API_KEY'
 
@@ -30,7 +36,7 @@ export const CACHE_TTL_MS = 30_000
 export const REQUEST_TIMEOUT_MS = 12_000
 
 const CREDENTIAL_REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
-const CONFIG_KEYS = new Set(['showSessionCost', 'costPrecision', 'periods', 'credentialRef'])
+const CONFIG_KEYS = new Set(['showSessionCost', 'costPrecision', 'periods', 'plan', 'credentialRef'])
 
 function configError(message) {
   return new Error(`opencode-usage: ${message}`)
@@ -67,19 +73,23 @@ export function normalizePeriods(raw) {
 /**
  * Validate the row configuration and apply defaults for omitted fields.
  * @param {unknown} raw - Loader row config.
- * @returns {{ showSessionCost: boolean, costPrecision: number, periods: string[], credentialRef: string }} normalized configuration.
+ * @returns {{ showSessionCost: boolean, costPrecision: number, periods: string[], plan: string, credentialRef: string }} normalized configuration.
  */
 export function normalizeConfig(raw) {
   const input = raw === undefined || raw === null ? {} : raw
   if (!isRecord(input)) throw configError('config must be a mapping')
   for (const key of Object.keys(input)) {
     if (!CONFIG_KEYS.has(key)) {
-      throw configError(`unknown config field ${JSON.stringify(key)}; expected showSessionCost, costPrecision, periods, and/or credentialRef`)
+      throw configError(`unknown config field ${JSON.stringify(key)}; expected showSessionCost, costPrecision, periods, plan, and/or credentialRef`)
     }
   }
   const showSessionCost = input.showSessionCost === undefined ? true : input.showSessionCost
   if (typeof showSessionCost !== 'boolean') {
     throw configError('config.showSessionCost must be true or false')
+  }
+  const plan = input.plan === undefined ? DEFAULT_PLAN : input.plan
+  if (typeof plan !== 'string' || !PLAN_KEYS.includes(plan)) {
+    throw configError(`config.plan must be one of ${PLAN_KEYS.join(', ')}`)
   }
   const periods = input.periods === undefined ? [...PERIOD_KEYS] : normalizePeriods(input.periods)
   if (!showSessionCost && periods.length === 0) {
@@ -93,7 +103,7 @@ export function normalizeConfig(raw) {
   if (typeof credentialRef !== 'string' || !CREDENTIAL_REF_PATTERN.test(credentialRef)) {
     throw configError('config.credentialRef must be an environment-variable name such as OPENCODE_API_KEY')
   }
-  return { showSessionCost, costPrecision, periods, credentialRef }
+  return { showSessionCost, costPrecision, periods, plan, credentialRef }
 }
 
 /**

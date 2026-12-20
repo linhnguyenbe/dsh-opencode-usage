@@ -8,4 +8,5 @@
           - rolling
           - weekly
           - monthly
+        plan: go
         credentialRef: OPENCODE_API_KEY
