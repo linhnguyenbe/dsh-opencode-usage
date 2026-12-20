@@ -248,20 +248,19 @@ function unavailable(reason, calls) {
   }
 }
 
-/**
- * Price the finalized assistant calls in a DSH session log.
- * @param {Iterable<object>} events - session events.
- * @param {Map<string, object>} prices - normalized Go pricing.
- * @returns {{ status: 'ok', amountUsd: number, currency: 'USD', estimated: true, calls: number } | { status: 'unavailable', reason: string, currency: 'USD', estimated: true, amountUsd: null, calls: number }} estimate.
- */
-export function estimateSessionCost(events, prices) {
+function summarizeSession(events, prices, inheritedEventCount) {
   if (events === null || events === undefined || typeof events[Symbol.iterator] !== 'function') {
-    return unavailable('session_unavailable', 0)
+    return { invalid: true, total: 0, calls: 0, unsupported: false }
   }
+  // Forked sessions begin with a copy of their parent's history. Those calls
+  // were already billed to the parent and are not this session's own spend.
+  const inherited = Number.isFinite(inheritedEventCount) && inheritedEventCount > 0 ? Math.floor(inheritedEventCount) : 0
   let total = 0
   let calls = 0
   let unsupported = false
+  let index = 0
   for (const event of events) {
+    if (index++ < inherited) continue
     if (event?.type !== 'assistant/message') continue
     const data = event.data
     const usage = data?.usage
@@ -278,6 +277,19 @@ export function estimateSessionCost(events, prices) {
     }
     total += cost
   }
+  return { invalid: false, total, calls, unsupported }
+}
+
+/**
+ * Price the finalized assistant calls in one DSH session log.
+ * @param {Iterable<object>} events - session events.
+ * @param {Map<string, object>} prices - normalized Go pricing.
+ * @param {number} inheritedEventCount - leading events copied from a parent session, excluded from this session's cost.
+ * @returns {{ status: 'ok', amountUsd: number, currency: 'USD', estimated: true, calls: number } | { status: 'unavailable', reason: string, currency: 'USD', estimated: true, amountUsd: null, calls: number }} estimate.
+ */
+export function estimateSessionCost(events, prices, inheritedEventCount = 0) {
+  const { invalid, total, calls, unsupported } = summarizeSession(events, prices, inheritedEventCount)
+  if (invalid) return unavailable('session_unavailable', 0)
   if (unsupported) return unavailable('unsupported_models', calls)
   return {
     status: 'ok',
@@ -285,6 +297,42 @@ export function estimateSessionCost(events, prices) {
     currency: 'USD',
     estimated: true,
     calls,
+  }
+}
+
+/**
+ * Price a session together with its local subagent descendants. Each supplied
+ * session is counted once; inherited history prefixes are excluded.
+ * @param {Iterable<{ events: Iterable<object>, inheritedEventCount?: number }>} sessions - root first, then each descendant exactly once.
+ * @param {Map<string, object>} prices - normalized Go pricing.
+ * @returns {{ status: 'ok', amountUsd: number, currency: 'USD', estimated: true, calls: number, sessionCount: number } | { status: 'unavailable', reason: string, currency: 'USD', estimated: true, amountUsd: null, calls: number, sessionCount: number }} combined estimate.
+ */
+export function estimateSessionTreeCost(sessions, prices) {
+  if (sessions === null || sessions === undefined || typeof sessions[Symbol.iterator] !== 'function') {
+    return { ...unavailable('session_unavailable', 0), sessionCount: 0 }
+  }
+  let total = 0
+  let calls = 0
+  let sessionCount = 0
+  let unsupported = false
+  for (const session of sessions) {
+    const summarized = summarizeSession(session?.events, prices, session?.inheritedEventCount)
+    if (summarized.invalid) {
+      return { ...unavailable('session_unavailable', calls), sessionCount }
+    }
+    sessionCount += 1
+    total += summarized.total
+    calls += summarized.calls
+    unsupported ||= summarized.unsupported
+  }
+  if (unsupported) return { ...unavailable('unsupported_models', calls), sessionCount }
+  return {
+    status: 'ok',
+    amountUsd: Math.round(total * 1_000_000) / 1_000_000,
+    currency: 'USD',
+    estimated: true,
+    calls,
+    sessionCount,
   }
 }
 

@@ -45,9 +45,11 @@ window.__ModuleLoader__.load({
         'cost.session': 'Session cost',
         'cost.loading': 'Estimating session cost…',
         'cost.note': 'Estimated from {count} model calls at OpenCode Go rates.',
+        'cost.noteWithSubagents': 'Estimated from {count} model calls across {sessions} sessions (this conversation and its subagents) at OpenCode Go rates.',
         'cost.noCalls': 'No billable model calls yet.',
         'cost.onlyGo': 'Available for OpenCode Go model calls only.',
         'cost.pricingUnavailable': 'OpenCode Go pricing is unavailable right now.',
+        'cost.subagentUnavailable': 'Some subagent sessions could not be read, so Session cost is unavailable.',
         'cost.noSession': 'This session is not available on the Host.',
         'limit.rolling': '5-hour limit',
         'limit.weekly': 'Weekly limit',
@@ -124,9 +126,11 @@ window.__ModuleLoader__.load({
         'cost.session': '会话费用',
         'cost.loading': '正在估算会话费用…',
         'cost.note': '按 OpenCode Go 费率，根据 {count} 次模型调用估算。',
+        'cost.noteWithSubagents': '按 OpenCode Go 费率，根据本会话及其子代理共 {sessions} 个会话中的 {count} 次模型调用估算。',
         'cost.noCalls': '暂无计费的模型调用。',
         'cost.onlyGo': '仅支持 OpenCode Go 模型调用。',
         'cost.pricingUnavailable': '暂时无法获取 OpenCode Go 费率。',
+        'cost.subagentUnavailable': '部分子代理会话无法读取，因此会话费用不可用。',
         'cost.noSession': '主机端找不到此会话。',
         'limit.rolling': '5 小时限额',
         'limit.weekly': '每周限额',
@@ -402,10 +406,15 @@ window.__ModuleLoader__.load({
 
     function costNote(t, cost) {
       if (cost.status === 'ok') {
-        return cost.calls === 0 ? t('cost.noCalls') : t('cost.note', { count: cost.calls })
+        if (cost.calls === 0) return t('cost.noCalls')
+        if (typeof cost.sessionCount === 'number' && cost.sessionCount > 1) {
+          return t('cost.noteWithSubagents', { count: cost.calls, sessions: cost.sessionCount })
+        }
+        return t('cost.note', { count: cost.calls })
       }
       if (cost.reason === 'unsupported_models') return t('cost.onlyGo')
       if (cost.reason === 'session_unavailable') return t('cost.noSession')
+      if (cost.reason === 'subagent_unavailable') return t('cost.subagentUnavailable')
       return t('cost.pricingUnavailable')
     }
 
@@ -633,7 +642,7 @@ window.__ModuleLoader__.load({
         initialLoading: costInitialLoading,
         refreshing: costRefreshing,
         refresh: refreshCost,
-      } = useSessionCost(connection, sessionId, usageSignal)
+      } = useSessionCost(connection, sessionId, `${usageSignal}|${snapshot?.fetchedAt ?? 'initial'}`)
       const [open, setOpen] = useState(false)
       const [position, setPosition] = useState(null)
       const [now, setNow] = useState(() => Date.now())

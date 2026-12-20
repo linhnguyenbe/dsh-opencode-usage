@@ -58,19 +58,21 @@ The same values can be edited directly:
 
 DSH records exact provider token counts for each finalized model call, but it does not persist a provider-invoiced dollar amount. This plugin estimates cost on the Host from those counts:
 
-1. It sums uncached input, cache-read, cache-write, and output tokens from `assistant/message` events in the current session. Reasoning tokens are already included in output and are not charged twice.
+1. It sums uncached input, cache-read, cache-write, and output tokens from `assistant/message` events in the current session and every local DSH subagent descendant that belongs to its subagent tree. Reasoning tokens are already included in output and are not charged twice. Inherited history copied into a forked session is excluded because those calls were already counted in its parent.
 2. It prices calls whose provider is `opencode-go` using the matching model's public rates from `https://opencode.ai/inference/go/v1/models`. Rates are USD per million tokens. Context-length overrides and catalog UTC peak multipliers are applied, with catalog prices cached for six hours.
 3. When several cache-write tiers exist, DSH does not record which tier applied, so the shortest listed tier is used. Time multipliers use the finalized assistant message's timestamp, which can differ slightly from request start around a boundary.
 
-The result is an **estimate**, not an invoice or a deduction from your OpenCode Go allowance. It includes only the current session's `opencode-go` model calls; it excludes other sessions, subagent child sessions, and free or Console-billed calls through other providers. If a session contains calls from another provider or an unknown model, the reading displays `Cost —` instead of showing a misleading partial total. Exact provider-reported cost, when available, may differ.
+The result is an **estimate**, not an invoice or a deduction from your OpenCode Go allowance. **Parent sessions include their local DSH subagents recursively.** A subagent's own reading totals itself and its descendants, not its parent or siblings; unrelated sessions are excluded. The Host discovers the tree through DSH's `subagents.listDescendants()` catalogs and reads cold child logs through `sessionQuery`, so completed children still count.
 
-Session cost updates when DSH's conversation token-usage projection changes. The details panel shows how many model calls contributed to the estimate. When there have been no billable model calls yet, it shows zero at the configured precision, `$0.00` by default.
+Cost currently covers `opencode-go` calls only. If any included session contains calls from another provider or an unknown model, the reading displays `Cost —` instead of showing a misleading partial total. External provider-managed subagents such as ACP, Codex, or Claude Code executions do not record their token usage in DSH sessions and are not included. If a subagent session or branch cannot be read, cost is reported as unavailable rather than silently undercounting. Exact provider-reported cost, when available, may differ.
+
+Session cost updates when DSH's conversation token-usage projection changes and on each periodic usage refresh, so background subagents are picked up without restarting. Use **Refresh** in the details panel to recompute immediately. The details panel reports how many model calls and sessions contributed; when subagents are included it says so explicitly. With no billable calls it shows zero at the configured precision, `$0.00` by default.
 
 ## Credentials and privacy
 
 - The plugin reads the credential reference in `credentialRef`, which defaults to `OPENCODE_API_KEY` — the reference DSH's own OpenCode Go provider setup uses. Store the key in DSH credentials; do not put the key itself in this plugin's configuration.
-- The Host half calls OpenCode's Go usage and model-catalog endpoints with that key. The value never enters a configuration file, Client snapshot, or UI label. The browser receives percentages, statuses, reset timestamps, the numeric cost estimate and its call count, and stable error codes. Upstream error bodies and internal exception details stay on the Host.
-- Token counts are read only for pricing on the Host. Session content is never sent to OpenCode or returned to the Client by this plugin.
+- The Host half calls OpenCode's Go usage and model-catalog endpoints with that key. The value never enters a configuration file, Client snapshot, or UI label. The browser receives percentages, statuses, reset timestamps, the numeric cost estimate, its call count and session count, and stable error codes. Upstream error bodies and internal exception details stay on the Host.
+- Token counts from the current session and its local subagent logs are read only for pricing on the Host. Session content is never sent to OpenCode or returned to the Client by this plugin.
 - An active OpenCode Go subscription (Go, Go Plus, or Go Teams) is required for usage. The plugin does not query Console credit balance or non-Go providers.
 - Usage refreshes once a minute while the conversation is visible. The Host caches a successful usage response for up to 30 seconds and successful pricing for six hours.
 
@@ -79,7 +81,7 @@ Session cost updates when DSH's conversation token-usage projection changes. The
 Select the reading for full status in the details panel.
 
 - **Usage unavailable** — **Not connected** means the configured credential reference has no value. **API key rejected** means OpenCode returned HTTP 401. **Go plan required** means OpenCode refused the key for Go usage (HTTP 403). Temporary network failures retry on the next refresh or **Try again**.
-- **Cost — / Session cost unavailable** — the details panel explains whether pricing could not be fetched, the session was not available, or the session used a non-Go or unknown model. Cost currently covers `opencode-go` calls only.
+- **Cost — / Session cost unavailable** — the details panel explains whether pricing could not be fetched, the session or a subagent branch was not readable, or an included session used a non-Go or unknown model. Cost currently covers `opencode-go` calls only; external provider-managed subagents are outside DSH token accounting.
 
 To stop the plugin entirely, disable the OpenCode usage row or bundle in **Plugins**.
 

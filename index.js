@@ -13,7 +13,7 @@ import {
 } from './usage.js'
 import {
   PRICING_TTL_MS,
-  estimateSessionCost,
+  estimateSessionTreeCost,
   fetchGoPricing,
 } from './cost.js'
 
@@ -194,30 +194,85 @@ export function apply(ctx, rawConfig) {
       estimated: true,
       amountUsd: null,
       calls: 0,
+      sessionCount: 0,
       fetchedAt: now,
     }
   }
 
-  async function readSessionCost(sessionId, force) {
-    let session
+  async function loadSessionLog(sessionId) {
+    let live
     try {
       const sessions = ctx.get('sessions')
-      session = typeof sessions?.get === 'function' ? sessions.get(sessionId) : undefined
+      live = typeof sessions?.get === 'function' ? sessions.get(sessionId) : undefined
     } catch {
-      session = undefined
+      live = undefined
     }
-    if (session === undefined) return unavailableCost('session_unavailable')
-    let events
+    if (live !== undefined) {
+      try {
+        const events = typeof live.snapshotEvents === 'function'
+          ? live.snapshotEvents()
+          : typeof live.ownEvents === 'function' ? live.ownEvents() : undefined
+        if (events !== undefined) {
+          return {
+            events,
+            inheritedEventCount: typeof live.inheritedEventCount === 'number' ? live.inheritedEventCount : 0,
+          }
+        }
+      } catch {
+        // Fall through to the durable log reader below.
+      }
+    }
     try {
-      if (typeof session.snapshotEvents === 'function') events = session.snapshotEvents()
-      else if (typeof session.ownEvents === 'function') events = session.ownEvents()
-      else return unavailableCost('session_unavailable')
+      const query = ctx.get('sessionQuery')
+      if (typeof query?.readSession !== 'function') return undefined
+      const snapshot = await query.readSession(sessionId)
+      if (snapshot?.events === null || snapshot?.events === undefined || typeof snapshot.events[Symbol.iterator] !== 'function') {
+        return undefined
+      }
+      return {
+        events: snapshot.events,
+        inheritedEventCount: typeof snapshot.inheritedEventCount === 'number' ? snapshot.inheritedEventCount : 0,
+      }
     } catch {
-      return unavailableCost('session_unavailable')
+      return undefined
+    }
+  }
+
+  async function readSessionCost(sessionId, force) {
+    const root = await loadSessionLog(sessionId)
+    if (root === undefined) return unavailableCost('session_unavailable')
+    const sessions = [root]
+    let subagents
+    try {
+      subagents = ctx.get('subagents')
+    } catch {
+      subagents = undefined
+    }
+    if (typeof subagents?.listDescendants === 'function') {
+      let descendants
+      try {
+        descendants = await subagents.listDescendants(sessionId)
+      } catch {
+        return unavailableCost('subagent_unavailable')
+      }
+      if (descendants === null || descendants === undefined || typeof descendants[Symbol.iterator] !== 'function') {
+        return unavailableCost('subagent_unavailable')
+      }
+      const seen = new Set([sessionId])
+      for (const entry of descendants) {
+        if (entry?.kind === 'diagnostic') return unavailableCost('subagent_unavailable')
+        if (entry?.kind !== 'child' || typeof entry.id !== 'string' || seen.has(entry.id)) continue
+        // External provider children have no DSH usage log to price.
+        if (entry.mode === 'external') continue
+        seen.add(entry.id)
+        const log = await loadSessionLog(entry.id)
+        if (log === undefined) return unavailableCost('subagent_unavailable')
+        sessions.push(log)
+      }
     }
     const pricing = await readPricing(force)
     if (!pricing.ok) return unavailableCost(pricing.error?.code || 'pricing_unavailable')
-    return { ...estimateSessionCost(events, pricing.prices), fetchedAt: Date.now() }
+    return { ...estimateSessionTreeCost(sessions, pricing.prices), fetchedAt: Date.now() }
   }
 
   async function handle(endpoint, payload, _signal, peer) {
