@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OpenCode usage",
+    "description": "Shows your OpenCode Go usage in the built-in conversation stats line beneath the composer. Choose which of the 5-hour, weekly, and monthly limits to display in the plugin settings, and select the reading for reset times and refresh. Uses the OPENCODE_API_KEY credential from DSH on the Host and requires an active OpenCode Go subscription."
+  }
+}

@@ -1,0 +1,9 @@
+- insert:
+    - id: opencode-usage
+      name: '@local/opencode-usage'
+      config:
+        periods:
+          - rolling
+          - weekly
+          - monthly
+        credentialRef: OPENCODE_API_KEY
