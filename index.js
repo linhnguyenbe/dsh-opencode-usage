@@ -19,8 +19,8 @@ import {
 
 const CHANNEL = '/opencode-usage'
 
-/** RPC channels require the Host connection service. */
-export const inject = ['connection']
+/** RPC channels require the Host connection and WebServer services. */
+export const inject = ['connection', 'webServer']
 
 function rpcOk(value) {
   return { ok: true, value }
