@@ -13,6 +13,13 @@ export const PERIOD_KEYS = Object.freeze(['rolling', 'weekly', 'monthly'])
 /** Credential reference shared with DSH's OpenCode Go provider configuration. */
 export const DEFAULT_CREDENTIAL_REF = 'OPENCODE_API_KEY'
 
+/** Decimal places shown for estimated Session cost unless configured otherwise. */
+export const DEFAULT_COST_PRECISION = 2
+
+/** Inclusive range accepted for editable cost precision. */
+export const MIN_COST_PRECISION = 0
+export const MAX_COST_PRECISION = 6
+
 /** How often a mounted stats reading refreshes. */
 export const REFRESH_INTERVAL_MS = 60_000
 
@@ -23,7 +30,7 @@ export const CACHE_TTL_MS = 30_000
 export const REQUEST_TIMEOUT_MS = 12_000
 
 const CREDENTIAL_REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/
-const CONFIG_KEYS = new Set(['showSessionCost', 'periods', 'credentialRef'])
+const CONFIG_KEYS = new Set(['showSessionCost', 'costPrecision', 'periods', 'credentialRef'])
 
 function configError(message) {
   return new Error(`opencode-usage: ${message}`)
@@ -60,14 +67,14 @@ export function normalizePeriods(raw) {
 /**
  * Validate the row configuration and apply defaults for omitted fields.
  * @param {unknown} raw - Loader row config.
- * @returns {{ showSessionCost: boolean, periods: string[], credentialRef: string }} normalized configuration.
+ * @returns {{ showSessionCost: boolean, costPrecision: number, periods: string[], credentialRef: string }} normalized configuration.
  */
 export function normalizeConfig(raw) {
   const input = raw === undefined || raw === null ? {} : raw
   if (!isRecord(input)) throw configError('config must be a mapping')
   for (const key of Object.keys(input)) {
     if (!CONFIG_KEYS.has(key)) {
-      throw configError(`unknown config field ${JSON.stringify(key)}; expected showSessionCost, periods, and/or credentialRef`)
+      throw configError(`unknown config field ${JSON.stringify(key)}; expected showSessionCost, costPrecision, periods, and/or credentialRef`)
     }
   }
   const showSessionCost = input.showSessionCost === undefined ? true : input.showSessionCost
@@ -78,11 +85,15 @@ export function normalizeConfig(raw) {
   if (!showSessionCost && periods.length === 0) {
     throw configError('config must enable showSessionCost or at least one of rolling, weekly, or monthly')
   }
+  const costPrecision = input.costPrecision === undefined ? DEFAULT_COST_PRECISION : input.costPrecision
+  if (!Number.isInteger(costPrecision) || costPrecision < MIN_COST_PRECISION || costPrecision > MAX_COST_PRECISION) {
+    throw configError(`config.costPrecision must be an integer from ${MIN_COST_PRECISION} through ${MAX_COST_PRECISION}`)
+  }
   const credentialRef = input.credentialRef === undefined ? DEFAULT_CREDENTIAL_REF : input.credentialRef
   if (typeof credentialRef !== 'string' || !CREDENTIAL_REF_PATTERN.test(credentialRef)) {
     throw configError('config.credentialRef must be an environment-variable name such as OPENCODE_API_KEY')
   }
-  return { showSessionCost, periods, credentialRef }
+  return { showSessionCost, costPrecision, periods, credentialRef }
 }
 
 /**

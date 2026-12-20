@@ -3,6 +3,7 @@
       name: '@local/opencode-usage'
       config:
         showSessionCost: true
+        costPrecision: 2
         periods:
           - rolling
           - weekly

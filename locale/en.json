@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "OpenCode usage",
-    "description": "Shows your OpenCode Go usage and an estimated session cost in the built-in conversation stats line beneath the composer. Choose which readings appear in the compact status text: Cost, 5-hour, weekly, and monthly. Selecting the reading always opens Session cost and all three usage windows with reset times and Refresh. Uses the OPENCODE_API_KEY credential from DSH on the Host. Session cost estimates OpenCode Go model calls in USD from recorded token counts and may differ from billed cost; usage requires an active OpenCode Go subscription."
+    "description": "Shows your OpenCode Go usage and estimated session cost in the built-in conversation stats line, led by a dollar-sign icon. Choose which readings appear: Cost, 5-hour, weekly, and monthly, plus the editable USD cost precision (default 2 digits). When DSH's Performance & usage setting is Compact, the stats text hides the OpenCode name and all labels, showing only values without a dollar sign on the cost. Selecting the reading always opens Session cost and all usage windows with reset times and Refresh. Uses the OPENCODE_API_KEY credential on the Host. Cost is an estimate from recorded OpenCode Go token usage and list rates and may differ from billed cost."
   }
 }

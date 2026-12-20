@@ -1,31 +1,39 @@
 # OpenCode usage
 
-Shows OpenCode Go usage windows and an estimated conversation cost in DeepSeek Harness's built-in stats line, beside the Activity and token-usage readings beneath the composer.
+Shows OpenCode Go usage windows and an estimated conversation cost in DeepSeek Harness's built-in stats line, beside the Activity and token-usage readings beneath the composer. The status reading is led by an original dollar-sign icon.
 
-With every reading enabled, the compact status text looks like:
+With every reading enabled and the default two-digit cost precision, the detailed status text looks like:
 
 ```text
-OpenCode · Cost $0.4932 · 5h 7% · Weekly 29% · Monthly 14%
+OpenCode · Cost $0.59 · 5h 7% · Weekly 29% · Monthly 14%
+```
+
+When DSH's **Performance & usage** setting is **Compact**, the plugin follows it and hides the OpenCode name and every status label. It also removes the dollar sign from the cost value, leaving the leading dollar-sign icon and values only:
+
+```text
+0.59 · 7% · 29% · 14%
 ```
 
 The cost is an estimate in USD; the percentage figures are your actual OpenCode Go limits. All values change with usage.
 
 ## Status text and the details panel
 
-Select the OpenCode reading to open the details panel. It **always shows Session cost and all three usage windows**, each with its progress and reset countdown, plus when usage was last refreshed. Use **Refresh** there to check usage and pricing again immediately.
+Select the dollar-sign reading to open the details panel. It **always shows Session cost and all three usage windows**, each with its label, progress and reset countdown, plus when usage was last refreshed. The details panel stays fully labeled even when DSH's Performance & usage mode is Compact. Use **Refresh** there to check usage and pricing again immediately.
 
-The checkboxes in settings only control the compact status text:
+The checkboxes in settings only control the status text:
 
 - **Session cost** — shown first as `Cost $…`.
 - **5-hour limit** — shown as `5h …%`.
 - **Weekly limit** — shown as `Weekly …%`.
 - **Monthly limit** — shown as `Monthly …%`.
 
-Hiding a reading never removes it from the details panel. At least one reading must stay enabled in the status text.
+In DSH's Compact Performance & usage mode, the `OpenCode` name and those status labels disappear and only the selected values remain (`0.59`, `7%`, `29%`, `14%`). The compact cost has no `$`, even when Session cost is selected; the leading icon still identifies the reading. Hiding a reading never removes it from the details panel. At least one reading must stay enabled in the status text.
+
+The plugin only reads the existing `ui-chat` setting through DSH's Client `configForms` service; it never changes your Performance & usage preference, and it follows changes live.
 
 ## Configure readings
 
-Open **Plugins → OpenCode usage → Configure** and turn readings on or off. Changes are saved to this bundle's row in the profile configuration.
+Open **Plugins → OpenCode usage → Configure** and turn readings on or off, or edit **Cost precision**. Changes are saved to this bundle's row in the profile configuration.
 
 The same values can be edited directly:
 
@@ -33,6 +41,7 @@ The same values can be edited directly:
 - id: opencode-usage
   config:
     showSessionCost: true
+    costPrecision: 2
     periods:
       - rolling
       - weekly
@@ -41,6 +50,7 @@ The same values can be edited directly:
 ```
 
 - `showSessionCost` defaults to `true`, including for existing configurations that predate the option.
+- `costPrecision` is the number of decimal places shown for USD Session cost, from `0` through `6`. It defaults to `2`, so an estimate of `0.59` dollars is shown in detailed text and the details panel as `$0.59`, and as `0.59` in Compact text. Precision `4` shows `$0.5819` in detailed text and details (`0.5819` in Compact), and precision `0` rounds to whole dollars.
 - `rolling` is the 5-hour window. Entries in `periods` are shown in the order 5-hour, weekly, monthly, regardless of their order in configuration.
 - `periods: []` is valid when `showSessionCost` is `true`, giving a cost-only status text. Disabling every reading is rejected.
 
@@ -54,7 +64,7 @@ DSH records exact provider token counts for each finalized model call, but it do
 
 The result is an **estimate**, not an invoice or a deduction from your OpenCode Go allowance. It includes only the current session's `opencode-go` model calls; it excludes other sessions, subagent child sessions, and free or Console-billed calls through other providers. If a session contains calls from another provider or an unknown model, the reading displays `Cost —` instead of showing a misleading partial total. Exact provider-reported cost, when available, may differ.
 
-Session cost updates when DSH's conversation token-usage projection changes. The details panel shows how many model calls contributed to the estimate. When there have been no billable model calls yet, it shows `$0.00`.
+Session cost updates when DSH's conversation token-usage projection changes. The details panel shows how many model calls contributed to the estimate. When there have been no billable model calls yet, it shows zero at the configured precision, `$0.00` by default.
 
 ## Credentials and privacy
 

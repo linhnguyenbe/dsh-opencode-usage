@@ -62,6 +62,7 @@ export function apply(ctx, rawConfig) {
 
   const snapshot = state => ({
     showSessionCost: config.showSessionCost,
+    costPrecision: config.costPrecision,
     periods: [...config.periods],
     refreshMs: REFRESH_INTERVAL_MS,
     credentialRef: config.credentialRef,
@@ -109,6 +110,7 @@ export function apply(ctx, rawConfig) {
   function readSettings() {
     return {
       showSessionCost: config.showSessionCost,
+      costPrecision: config.costPrecision,
       periods: [...config.periods],
       refreshMs: REFRESH_INTERVAL_MS,
       credentialRef: config.credentialRef,
@@ -117,8 +119,8 @@ export function apply(ctx, rawConfig) {
 
   async function saveSettings(payload) {
     if (payload === null || typeof payload !== 'object' || Array.isArray(payload)
-      || Object.keys(payload).some(key => key !== 'periods' && key !== 'showSessionCost')) {
-      return rpcFailure('bad_request', 'saveSettings expects { showSessionCost?: boolean, periods: [...] }.')
+      || Object.keys(payload).some(key => !['showSessionCost', 'costPrecision', 'periods'].includes(key))) {
+      return rpcFailure('bad_request', 'saveSettings expects { showSessionCost?: boolean, costPrecision?: integer, periods: [...] }.')
     }
     let next
     try {
@@ -128,6 +130,7 @@ export function apply(ctx, rawConfig) {
       next = normalizeConfig({
         ...config,
         showSessionCost: payload.showSessionCost === undefined ? config.showSessionCost : payload.showSessionCost,
+        costPrecision: payload.costPrecision === undefined ? config.costPrecision : payload.costPrecision,
         periods: normalizePeriods(payload.periods),
       })
     } catch (error) {
@@ -142,12 +145,18 @@ export function apply(ctx, rawConfig) {
       await editor.edit(entry, current => ({
         ...current,
         showSessionCost: next.showSessionCost,
+        costPrecision: next.costPrecision,
         periods: next.periods,
       }))
     } catch (error) {
       return rpcFailure('save_failed', errorMessage(error))
     }
-    return rpcOk({ ...readSettings(), showSessionCost: next.showSessionCost, periods: next.periods })
+    return rpcOk({
+      ...readSettings(),
+      showSessionCost: next.showSessionCost,
+      costPrecision: next.costPrecision,
+      periods: next.periods,
+    })
   }
 
   async function readPricing(force) {

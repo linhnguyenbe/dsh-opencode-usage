@@ -18,6 +18,9 @@ window.__ModuleLoader__.load({
     const PERIOD_KEYS = ['rolling', 'weekly', 'monthly']
     const DISPLAY_KEYS = ['sessionCost', ...PERIOD_KEYS]
     const DEFAULT_CREDENTIAL_REF = 'OPENCODE_API_KEY'
+    const DEFAULT_COST_PRECISION = 2
+    const MIN_COST_PRECISION = 0
+    const MAX_COST_PRECISION = 6
 
     const DICTIONARIES = {
       en: {
@@ -79,16 +82,19 @@ window.__ModuleLoader__.load({
         'error.unavailable.title': 'Usage unavailable',
         'error.unavailable.body': 'OpenCode returned an unexpected response. Try again shortly.',
         'settings.loading': 'Loading settings…',
-        'settings.summary': 'Choose which readings appear in the OpenCode stats text. The details panel always shows everything.',
+        'settings.summary': 'Choose which readings appear in the compact stats text. The details panel always shows everything.',
         'settings.loadFailed': 'Could not load settings: {detail}',
-        'settings.intro': 'Choose which readings appear in the compact OpenCode text beneath the composer.',
+        'settings.intro': 'Choose which readings appear in the compact stats text beneath the composer. Selecting the reading always opens Session cost and all usage windows, regardless of these choices.',
         'settings.legend': 'Show in the stats line',
         'settings.sessionCost.desc': 'Estimated cost of this conversation in USD at OpenCode Go rates.',
+        'settings.precision.title': 'Cost precision',
+        'settings.precision.desc': 'Decimal places shown for Session cost, from 0 to 6. Defaults to 2.',
+        'settings.precision.invalid': 'Enter a whole number from 0 to 6.',
         'settings.rolling.desc': 'The rolling 5-hour limit.',
         'settings.weekly.desc': 'Usage during the current week; resets Monday at 00:00 UTC.',
         'settings.monthly.desc': 'Usage during the current billing month.',
         'settings.empty': 'Select at least one reading.',
-        'settings.hint': 'Uses the {credential} credential from DSH; the key stays on the Host. Selecting the reading always shows Session cost and all usage windows, with reset times and Refresh. These options only control the compact stats text.',
+        'settings.hint': 'Uses the {credential} credential from DSH; the key stays on the Host. Options above only control the stats text. Cost precision applies both there and in the details panel. With DSH Performance & usage set to Compact, the stats text hides the OpenCode name, all labels, and the dollar sign on Cost, leaving only values.',
         'settings.save': 'Save changes',
         'settings.saving': 'Saving…',
         'settings.saved': 'Settings saved.',
@@ -155,16 +161,19 @@ window.__ModuleLoader__.load({
         'error.unavailable.title': '用量不可用',
         'error.unavailable.body': 'OpenCode 返回了意外的响应。请稍后重试。',
         'settings.loading': '正在加载设置…',
-        'settings.summary': '选择 OpenCode 统计文字中显示的读数。详情面板始终显示全部信息。',
+        'settings.summary': '选择紧凑统计文字中显示的读数。详情面板始终显示全部信息。',
         'settings.loadFailed': '无法加载设置：{detail}',
-        'settings.intro': '选择要在输入框下方紧凑的 OpenCode 统计文字中显示的读数。',
+        'settings.intro': '选择要在输入框下方紧凑统计文字中显示的读数。无论这些选项如何，点击读数始终打开会话费用和全部用量窗口。',
         'settings.legend': '在统计栏中显示',
         'settings.sessionCost.desc': '按 OpenCode Go 费率估算此会话的美元费用。',
+        'settings.precision.title': '费用精度',
+        'settings.precision.desc': '会话费用显示的小数位数，范围为 0 到 6，默认为 2。',
+        'settings.precision.invalid': '请输入 0 到 6 之间的整数。',
         'settings.rolling.desc': '滚动 5 小时限额。',
         'settings.weekly.desc': '当前周的用量，每周一 00:00 UTC 重置。',
         'settings.monthly.desc': '当前账单周期的用量。',
         'settings.empty': '请至少选择一个显示项。',
-        'settings.hint': '使用 DSH 凭据中的 {credential}，密钥不会发送到浏览器。点击读数始终显示会话费用和全部用量窗口，以及重置时间和刷新按钮；这些选项只控制紧凑的统计文字。',
+        'settings.hint': '使用 DSH 凭据中的 {credential}，密钥不会发送到浏览器。上方选项只控制统计文字；费用精度同时影响统计文字和详情面板。当 DSH 的“性能与用量”设为“简洁”时，统计文字会隐藏 OpenCode 名称、所有标签以及费用前的美元符号，只显示数值。',
         'settings.save': '保存更改',
         'settings.saving': '正在保存…',
         'settings.saved': '设置已保存。',
@@ -175,7 +184,7 @@ window.__ModuleLoader__.load({
     }
 
     const BASE_CSS = `
-.ocu-icon { width: 14px; height: 14px; flex: none; }
+.ocu-dollar { display: block; width: 15px; height: 15px; flex: none; }
 .ocu-btn {
   appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center;
   justify-content: center; box-sizing: border-box; min-height: 32px; padding: 0 14px;
@@ -310,7 +319,20 @@ window.__ModuleLoader__.load({
 .ocu-option-desc { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 .ocu-validation { margin-top: 8px; color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px; font-weight: 500; }
 .ocu-hint { display: flex; align-items: flex-start; gap: 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
-.ocu-hint .ocu-icon { margin-top: 2px; }
+.ocu-precision {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-1);
+}
+.ocu-precision-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ocu-precision-input {
+  appearance: textfield; -moz-appearance: textfield; box-sizing: border-box; width: 72px; flex: none; padding: 6px 8px;
+  border: 1px solid var(--dsw-alias-border-l2, var(--dsw-alias-border-l1));
+  border-radius: 8px; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; text-align: center;
+}
+.ocu-precision-input::-webkit-inner-spin-button, .ocu-precision-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ocu-precision-input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.ocu-precision-input:disabled { opacity: .55; cursor: default; }
 .ocu-banner {
   padding: 8px 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
   background: var(--dsw-alias-bg-layer-1); font-size: 12px; line-height: 18px; overflow-wrap: anywhere;
@@ -365,9 +387,11 @@ window.__ModuleLoader__.load({
       return String(Math.round(value * 10) / 10)
     }
 
-    function formatUsd(amount) {
+    function formatUsd(amount, precision = DEFAULT_COST_PRECISION) {
       if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return null
-      const digits = amount === 0 ? 2 : amount < 0.01 ? 6 : amount < 1 ? 4 : 2
+      const digits = Number.isInteger(precision) && precision >= MIN_COST_PRECISION && precision <= MAX_COST_PRECISION
+        ? precision
+        : DEFAULT_COST_PRECISION
       return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'USD',
@@ -418,16 +442,16 @@ window.__ModuleLoader__.load({
       return t('updatedDays', { count: Math.floor(hours / 24) })
     }
 
-    function UsageIcon() {
+    function DollarIcon() {
       return h('svg', {
-        className: 'ocu-icon', viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true', focusable: 'false',
+        className: 'ocu-dollar', viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true', focusable: 'false',
       },
-      h('rect', { x: 1.5, y: 2.25, width: 13, height: 2.5, rx: 1.25, fill: 'currentColor', opacity: .28 }),
-      h('rect', { x: 1.5, y: 2.25, width: 9.75, height: 2.5, rx: 1.25, fill: 'currentColor' }),
-      h('rect', { x: 1.5, y: 6.75, width: 13, height: 2.5, rx: 1.25, fill: 'currentColor', opacity: .28 }),
-      h('rect', { x: 1.5, y: 6.75, width: 6.5, height: 2.5, rx: 1.25, fill: 'currentColor' }),
-      h('rect', { x: 1.5, y: 11.25, width: 13, height: 2.5, rx: 1.25, fill: 'currentColor', opacity: .28 }),
-      h('rect', { x: 1.5, y: 11.25, width: 3.5, height: 2.5, rx: 1.25, fill: 'currentColor' }))
+      h('circle', { cx: 8, cy: 8, r: 6.15, fill: 'none', stroke: 'currentColor', strokeWidth: 1.25, opacity: 0.55 }),
+      h('path', { d: 'M8 3.5V12.5', fill: 'none', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round' }),
+      h('path', {
+        d: 'M10.25 5.85C9.9 5.05 9.05 4.65 8 4.65C6.65 4.65 5.75 5.3 5.75 6.3C5.75 7.35 6.65 7.75 8 8.05C9.35 8.35 10.25 8.75 10.25 9.85C10.25 10.9 9.3 11.45 8 11.45C6.8 11.45 5.9 10.95 5.45 10.05',
+        fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round',
+      }))
     }
 
     function useUsage(connection) {
@@ -569,8 +593,31 @@ window.__ModuleLoader__.load({
       return { cost, transportError, initialLoading, refreshing, refresh }
     }
 
+    function readPerformanceUsage(form) {
+      try {
+        return form?.getSnapshot?.().value?.performanceUsage === 'compact' ? 'compact' : 'detailed'
+      } catch {
+        return 'detailed'
+      }
+    }
+
+    function usePerformanceUsageMode(form) {
+      const [mode, setMode] = useState(() => readPerformanceUsage(form))
+      useEffect(() => {
+        if (form === undefined || typeof form.subscribe !== 'function') return undefined
+        const update = () => {
+          const next = readPerformanceUsage(form)
+          setMode(previous => previous === next ? previous : next)
+        }
+        update()
+        return form.subscribe(update)
+      }, [form])
+      return mode
+    }
+
     function OpenCodeUsagePill({ t, sessionId, useProjection }) {
       const tokenUsage = useProjection('tokenUsage')
+      const performanceMode = usePerformanceUsageMode(chatSettings)
       const usageSignal = tokenUsage === undefined || tokenUsage === null
         ? 'pending'
         : [
@@ -601,6 +648,11 @@ window.__ModuleLoader__.load({
         return Array.isArray(configured) ? PERIOD_KEYS.filter(key => configured.includes(key)) : PERIOD_KEYS
       }, [snapshot])
       const showSessionCost = snapshot?.showSessionCost !== false
+      const rawPrecision = snapshot?.costPrecision
+      const costPrecision = Number.isInteger(rawPrecision) && rawPrecision >= MIN_COST_PRECISION && rawPrecision <= MAX_COST_PRECISION
+        ? rawPrecision
+        : DEFAULT_COST_PRECISION
+      const compact = performanceMode === 'compact'
       const allPeriods = PERIOD_KEYS
 
       const effectiveError = transportError || snapshot?.error || null
@@ -610,9 +662,9 @@ window.__ModuleLoader__.load({
       const loading = !ready && effectiveError === null && (initialLoading || snapshot === null)
       const copy = effectiveError === null ? null : errorCopy(t, effectiveError, credentialRef)
       const effectiveCost = costTransportError === null ? cost : { status: 'unavailable', reason: costTransportError.code }
-      const costReady = effectiveCost?.status === 'ok' && formatUsd(effectiveCost.amountUsd) !== null
+      const costReady = effectiveCost?.status === 'ok' && formatUsd(effectiveCost.amountUsd, costPrecision) !== null
       const costLoading = effectiveCost === null && costInitialLoading
-      const costDisplay = costReady ? formatUsd(effectiveCost.amountUsd) : null
+      const costDisplay = costReady ? formatUsd(effectiveCost.amountUsd, costPrecision) : null
       const busy = refreshing || costRefreshing
       const refreshAll = () => {
         void refresh()
@@ -769,24 +821,22 @@ window.__ModuleLoader__.load({
       }
       const ariaLabel = [baseSummary, ...ariaParts, hint].join(' ')
 
-      const label = [h('span', { key: 'brand', className: 'ocu-brand' }, t('brand'))]
-      let hasInlineReading = false
-      const addSeparator = key => {
-        label.push(h('span', { key: 'sep-' + key, className: 'ocu-sep', 'aria-hidden': 'true' }, '·'))
-      }
+      // DSH's Performance & usage preference governs the compact status text
+      // only. Detailed text keeps the OpenCode name and every label; complete
+      // details stay available in both modes.
+      const readings = []
+      if (!compact) readings.push(h('span', { key: 'brand', className: 'ocu-brand' }, t('brand')))
       if (showSessionCost) {
         if (costReady) {
-          addSeparator('cost')
-          label.push(h('span', { key: 'cost', className: 'ocu-reading' },
-            t('label.sessionCost') + ' ',
-            h('span', { key: 'value', className: 'ocu-value' }, costDisplay)))
-          hasInlineReading = true
+          const children = compact
+            ? [h('span', { key: 'value', className: 'ocu-value' }, costDisplay.replace(/^\$/, ''))]
+            : [t('label.sessionCost') + ' ', h('span', { key: 'value', className: 'ocu-value' }, costDisplay)]
+          readings.push(h('span', { key: 'cost', className: 'ocu-reading' }, children))
         } else if (!costLoading) {
-          addSeparator('cost')
-          label.push(h('span', { key: 'cost', className: 'ocu-reading' },
-            t('label.sessionCost') + ' ',
-            h('span', { key: 'value', className: 'ocu-value' }, '—')))
-          hasInlineReading = true
+          const children = compact
+            ? [h('span', { key: 'value', className: 'ocu-value' }, '—')]
+            : [t('label.sessionCost') + ' ', h('span', { key: 'value', className: 'ocu-value' }, '—')]
+          readings.push(h('span', { key: 'cost', className: 'ocu-reading' }, children))
         }
       }
       if (ready) {
@@ -794,30 +844,29 @@ window.__ModuleLoader__.load({
           const meter = usage[period]
           if (meter === undefined) continue
           const tone = toneFor(meter)
-          addSeparator(period)
-          const reading = [
-            t('label.' + period) + ' ',
-            h('span', { key: 'value', className: 'ocu-value' }, formatPercent(meter.percent) + '%'),
-          ]
-          if (tone === 'limit') {
+          const reading = []
+          if (!compact) reading.push(t('label.' + period) + ' ')
+          reading.push(h('span', { key: 'value', className: 'ocu-value' }, formatPercent(meter.percent) + '%'))
+          if (!compact && tone === 'limit') {
             reading.push(h('span', { key: 'limit', className: 'ocu-limit-note' }, ' (' + t('limitReached') + ')'))
           }
-          label.push(h('span', { key: period, className: 'ocu-reading' }, reading))
-          hasInlineReading = true
+          readings.push(h('span', { key: period, className: 'ocu-reading' }, reading))
         }
       }
       if (effectiveError !== null && periods.length > 0) {
-        addSeparator('usage-state')
-        label.push(h('span', { key: 'usage-state', className: 'ocu-state' }, copy?.short ?? t('errorShort.unavailable')))
-        hasInlineReading = true
+        readings.push(h('span', { key: 'usage-state', className: 'ocu-state' }, copy?.short ?? t('errorShort.unavailable')))
       }
-      if (!hasInlineReading) {
-        label.push(h('span', { key: 'sep-state', className: 'ocu-sep', 'aria-hidden': 'true' }, '·'))
+      if (readings.length === (compact ? 0 : 1)) {
         let pendingLabel = t('checking')
         if (costLoading && showSessionCost) pendingLabel = t('cost.loading')
         else if (loading) pendingLabel = t('checking')
         else if (copy !== null) pendingLabel = copy.short
-        label.push(h('span', { key: 'state', className: 'ocu-state' }, pendingLabel))
+        readings.push(h('span', { key: 'state', className: 'ocu-state' }, pendingLabel))
+      }
+      const label = []
+      for (let index = 0; index < readings.length; index++) {
+        if (index > 0) label.push(h('span', { key: 'sep-' + index, className: 'ocu-sep', 'aria-hidden': 'true' }, '·'))
+        label.push(readings[index])
       }
 
       let panel = null
@@ -895,7 +944,7 @@ window.__ModuleLoader__.load({
           },
         },
         h('div', { className: 'ocu-panel-head' },
-          h('span', { className: 'ocu-panel-title' }, h(UsageIcon), h('span', null, t('title'))),
+          h('span', { className: 'ocu-panel-title' }, h('span', null, t('title'))),
           ready ? h('span', { className: 'ocu-badge' }, t('plan')) : null),
         h('div', { className: 'ocu-panel-rule', 'aria-hidden': 'true' }),
         costBlock,
@@ -915,7 +964,7 @@ window.__ModuleLoader__.load({
             'aria-expanded': open,
             'aria-controls': open ? dialogId : undefined,
             onClick: () => setOpen(value => !value),
-          }, h(UsageIcon), h('span', { className: 'ocu-label' }, label))),
+          }, h(DollarIcon), h('span', { className: 'ocu-label' }, label))),
         panel)
     }
 
@@ -946,11 +995,22 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function validPrecision(value) {
+      return Number.isInteger(value) && value >= MIN_COST_PRECISION && value <= MAX_COST_PRECISION ? value : null
+    }
+
+    function parsePrecisionText(text) {
+      if (typeof text !== 'string' || text.trim() === '') return null
+      return validPrecision(Number(text))
+    }
+
     function OpenCodeUsageForm({ t }) {
       const [state, setState] = useState({
         phase: 'loading',
         saved: [],
         draft: [],
+        savedPrecision: DEFAULT_COST_PRECISION,
+        draftPrecision: String(DEFAULT_COST_PRECISION),
         credentialRef: DEFAULT_CREDENTIAL_REF,
         saving: false,
         notice: null,
@@ -969,10 +1029,13 @@ window.__ModuleLoader__.load({
           const value = result.value || {}
           const selection = canonicalSelection(value)
           if (selection.length === 0) throw new Error('The plugin returned no selected readings.')
+          const precision = validPrecision(value.costPrecision) ?? DEFAULT_COST_PRECISION
           setState({
             phase: 'ready',
             saved: selection,
             draft: selection,
+            savedPrecision: precision,
+            draftPrecision: String(precision),
             credentialRef: typeof value.credentialRef === 'string' ? value.credentialRef : DEFAULT_CREDENTIAL_REF,
             saving: false,
             notice: null,
@@ -993,8 +1056,11 @@ window.__ModuleLoader__.load({
         }
       }, [load])
 
-      const dirty = state.phase === 'ready' && !samePeriods(state.saved, state.draft)
-      const canSave = dirty && state.draft.length > 0 && !state.saving
+      const draftPrecisionNumber = parsePrecisionText(state.draftPrecision)
+      const dirty = state.phase === 'ready' && (
+        !samePeriods(state.saved, state.draft) || draftPrecisionNumber !== state.savedPrecision
+      )
+      const canSave = dirty && state.draft.length > 0 && draftPrecisionNumber !== null && !state.saving
 
       const toggle = useCallback(key => {
         setState(previous => {
@@ -1006,20 +1072,36 @@ window.__ModuleLoader__.load({
         })
       }, [])
 
+      const changePrecision = useCallback(value => {
+        setState(previous => previous.phase !== 'ready' || previous.saving
+          ? previous
+          : { ...previous, draftPrecision: value, notice: null, error: null })
+      }, [])
+
       const reset = useCallback(() => {
         setState(previous => previous.phase === 'ready' && !previous.saving
-          ? { ...previous, draft: [...previous.saved], notice: null, error: null }
+          ? {
+              ...previous,
+              draft: [...previous.saved],
+              draftPrecision: String(previous.savedPrecision),
+              notice: null,
+              error: null,
+            }
           : previous)
       }, [])
 
       const save = useCallback(async () => {
         if (!canSave) return
         const desired = canonicalKeys(state.draft)
+        const desiredPrecision = draftPrecisionNumber
         setState(previous => ({ ...previous, saving: true, notice: null, error: null }))
         let saved = false
         let failure = null
         try {
-          const result = await connection.rpc.call(CHANNEL, 'saveSettings', selectionConfig(desired))
+          const result = await connection.rpc.call(CHANNEL, 'saveSettings', {
+            ...selectionConfig(desired),
+            costPrecision: desiredPrecision,
+          })
           if (result.ok) saved = true
           else failure = result.error?.message || 'The settings request failed.'
         } catch (error) {
@@ -1033,7 +1115,8 @@ window.__ModuleLoader__.load({
             if (!mounted.current) return
             try {
               const current = await connection.rpc.call(CHANNEL, 'getSettings', null)
-              if (current.ok && samePeriods(canonicalSelection(current.value), desired)) {
+              if (current.ok && samePeriods(canonicalSelection(current.value), desired)
+                && current.value?.costPrecision === desiredPrecision) {
                 saved = true
                 failure = null
                 break
@@ -1045,9 +1128,18 @@ window.__ModuleLoader__.load({
         }
         if (!mounted.current) return
         setState(previous => saved
-          ? { ...previous, saved: desired, draft: desired, saving: false, notice: 'saved', error: null }
+          ? {
+              ...previous,
+              saved: desired,
+              draft: desired,
+              savedPrecision: desiredPrecision,
+              draftPrecision: String(desiredPrecision),
+              saving: false,
+              notice: 'saved',
+              error: null,
+            }
           : { ...previous, saving: false, notice: null, error: failure || 'The settings were not saved.' })
-      }, [canSave, connection, state.draft])
+      }, [canSave, connection, draftPrecisionNumber, state.draft])
 
       const saving = state.saving
       return h('div', { className: 'ocu-config' },
@@ -1078,10 +1170,31 @@ window.__ModuleLoader__.load({
                     h('span', { className: 'ocu-option-title' }, key === 'sessionCost' ? t('cost.session') : t('limit.' + key)),
                     h('span', { id: id + '-desc', className: 'ocu-option-desc' }, t('settings.' + key + '.desc'))))
                 }))),
+              h('div', { className: 'ocu-precision' },
+                h('div', { className: 'ocu-precision-text' },
+                  h('label', { htmlFor: 'ocu-cost-precision', className: 'ocu-option-title' }, t('settings.precision.title')),
+                  h('span', { id: 'ocu-cost-precision-desc', className: 'ocu-option-desc' }, t('settings.precision.desc'))),
+                h('input', {
+                  id: 'ocu-cost-precision',
+                  type: 'number',
+                  inputMode: 'numeric',
+                  min: MIN_COST_PRECISION,
+                  max: MAX_COST_PRECISION,
+                  step: 1,
+                  className: 'ocu-precision-input',
+                  value: state.draftPrecision,
+                  disabled: saving,
+                  'aria-invalid': draftPrecisionNumber === null ? true : undefined,
+                  'aria-describedby': 'ocu-cost-precision-desc' + (draftPrecisionNumber === null ? ' ocu-cost-precision-error' : ''),
+                  onChange: event => changePrecision(event.target.value),
+                })),
               state.draft.length === 0
                 ? h('div', { className: 'ocu-validation', role: 'alert' }, t('settings.empty'))
                 : null,
-              h('div', { className: 'ocu-hint' }, h(UsageIcon), h('span', null, t('settings.hint', { credential: state.credentialRef }))),
+              draftPrecisionNumber === null
+                ? h('div', { id: 'ocu-cost-precision-error', className: 'ocu-validation', role: 'alert' }, t('settings.precision.invalid'))
+                : null,
+              h('div', { className: 'ocu-hint' }, h('span', null, t('settings.hint', { credential: state.credentialRef }))),
               state.error !== null
                 ? h('div', { className: 'ocu-banner ocu-banner-error', role: 'alert' }, t('settings.saveFailed', { detail: state.error }))
                 : state.notice === 'saved'
@@ -1104,12 +1217,19 @@ window.__ModuleLoader__.load({
     }
 
     let connection
+    let chatSettings
 
     return {
       inject: ['slots', 'connection', 'locale'],
       apply(ctx) {
         connection = ctx.connection ?? ctx.get('connection')
         if (connection === undefined) throw new Error('opencode-usage: the Client connection service is unavailable')
+        try {
+          const configForms = ctx.get('configForms')
+          chatSettings = typeof configForms?.get === 'function' ? configForms.get('ui-chat') : undefined
+        } catch {
+          chatSettings = undefined
+        }
         ctx.effect(
           () => ctx.locale.register(NS, DICTIONARIES),
           'opencode-usage: locale dictionaries',
