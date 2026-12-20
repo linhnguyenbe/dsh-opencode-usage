@@ -4,6 +4,7 @@
       config:
         showSessionCost: true
         costPrecision: 2
+        compactMode: dsh
         periods:
           - rolling
           - weekly

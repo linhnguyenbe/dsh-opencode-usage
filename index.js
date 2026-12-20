@@ -65,6 +65,7 @@ export function apply(ctx, rawConfig) {
     costPrecision: config.costPrecision,
     periods: [...config.periods],
     plan: config.plan,
+    compactMode: config.compactMode,
     refreshMs: REFRESH_INTERVAL_MS,
     credentialRef: config.credentialRef,
     usage: state?.usage ?? null,
@@ -114,6 +115,7 @@ export function apply(ctx, rawConfig) {
       costPrecision: config.costPrecision,
       periods: [...config.periods],
       plan: config.plan,
+      compactMode: config.compactMode,
       refreshMs: REFRESH_INTERVAL_MS,
       credentialRef: config.credentialRef,
     }
@@ -121,8 +123,8 @@ export function apply(ctx, rawConfig) {
 
   async function saveSettings(payload) {
     if (payload === null || typeof payload !== 'object' || Array.isArray(payload)
-      || Object.keys(payload).some(key => !['showSessionCost', 'costPrecision', 'periods', 'plan'].includes(key))) {
-      return rpcFailure('bad_request', 'saveSettings expects { showSessionCost?: boolean, costPrecision?: integer, periods: [...], plan?: string }.')
+      || Object.keys(payload).some(key => !['showSessionCost', 'costPrecision', 'periods', 'plan', 'compactMode'].includes(key))) {
+      return rpcFailure('bad_request', 'saveSettings expects { showSessionCost?: boolean, costPrecision?: integer, periods: [...], plan?: string, compactMode?: string }.')
     }
     let next
     try {
@@ -135,6 +137,7 @@ export function apply(ctx, rawConfig) {
         costPrecision: payload.costPrecision === undefined ? config.costPrecision : payload.costPrecision,
         periods: normalizePeriods(payload.periods),
         plan: payload.plan === undefined ? config.plan : payload.plan,
+        compactMode: payload.compactMode === undefined ? config.compactMode : payload.compactMode,
       })
     } catch (error) {
       return rpcFailure('bad_request', errorMessage(error))
@@ -151,6 +154,7 @@ export function apply(ctx, rawConfig) {
         costPrecision: next.costPrecision,
         periods: next.periods,
         plan: next.plan,
+        compactMode: next.compactMode,
       }))
     } catch (error) {
       return rpcFailure('save_failed', errorMessage(error))
@@ -161,6 +165,7 @@ export function apply(ctx, rawConfig) {
       costPrecision: next.costPrecision,
       periods: next.periods,
       plan: next.plan,
+      compactMode: next.compactMode,
     })
   }
 

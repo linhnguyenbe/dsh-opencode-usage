@@ -23,6 +23,8 @@ window.__ModuleLoader__.load({
     const MAX_COST_PRECISION = 6
     const PLAN_KEYS = ['go', 'go-plus', 'go-teams']
     const DEFAULT_PLAN = 'go'
+    const COMPACT_MODE_KEYS = ['dsh', 'on', 'off']
+    const DEFAULT_COMPACT_MODE = 'dsh'
 
     const DICTIONARIES = {
       en: {
@@ -46,6 +48,9 @@ window.__ModuleLoader__.load({
         'plan.go': 'Go',
         'plan.go-plus': 'Go Plus',
         'plan.go-teams': 'Go Teams',
+        'compactMode.dsh': 'DSH settings',
+        'compactMode.on': 'On',
+        'compactMode.off': 'Off',
         'cost.session': 'Session cost',
         'cost.loading': 'Estimating session cost…',
         'cost.note': 'Estimated from {count} model calls at OpenCode Go rates.',
@@ -88,21 +93,23 @@ window.__ModuleLoader__.load({
         'error.unavailable.title': 'Usage unavailable',
         'error.unavailable.body': 'OpenCode returned an unexpected response. Try again shortly.',
         'settings.loading': 'Loading settings…',
-        'settings.summary': 'Choose which readings appear in the compact stats text. The details panel always shows everything.',
+        'settings.summary': 'Choose which readings appear in the stats text, how compact it is, and which plan badge the details panel shows. The details panel always shows everything.',
         'settings.loadFailed': 'Could not load settings: {detail}',
-        'settings.intro': 'Choose which readings appear in the compact stats text beneath the composer. Selecting the reading always opens Session cost and all usage windows, regardless of these choices.',
+        'settings.intro': 'Choose which readings appear in the stats text beneath the composer, how compact it is, and which badge the details panel shows. Selecting the reading always opens Session cost and all usage windows, regardless of these choices.',
         'settings.legend': 'Show in the stats line',
         'settings.sessionCost.desc': 'Estimated cost of this conversation in USD at OpenCode Go rates.',
         'settings.precision.title': 'Cost precision',
         'settings.precision.desc': 'Decimal places shown for Session cost, from 0 to 6. Defaults to 2.',
         'settings.precision.invalid': 'Enter a whole number from 0 to 6.',
+        'settings.compactMode.title': 'Compact mode',
+        'settings.compactMode.desc': 'DSH settings follows your Performance & usage preference in DSH. On hides the OpenCode name, all status labels, and the dollar sign on Cost; Off keeps the detailed text. The details panel always stays fully labeled.',
         'settings.plan.title': 'Subscription plan',
         'settings.plan.desc': 'Controls the badge in the details panel. OpenCode does not report your Go tier, so choose the plan you subscribe to.',
         'settings.rolling.desc': 'The rolling 5-hour limit.',
         'settings.weekly.desc': 'Usage during the current week; resets Monday at 00:00 UTC.',
         'settings.monthly.desc': 'Usage during the current billing month.',
         'settings.empty': 'Select at least one reading.',
-        'settings.hint': 'Uses the {credential} credential from DSH; the key stays on the Host. Options above only control the stats text. Cost precision applies both there and in the details panel. With DSH Performance & usage set to Compact, the stats text hides the OpenCode name, all labels, and the dollar sign on Cost, leaving only values.',
+        'settings.hint': 'Uses the {credential} credential from DSH; the key stays on the Host. Readings and Compact mode control the stats text. Cost precision also applies in the details panel, and Subscription plan selects its badge. Compact text hides the OpenCode name, all labels, and the dollar sign on Cost. The details panel always stays fully labeled.',
         'settings.save': 'Save changes',
         'settings.saving': 'Saving…',
         'settings.saved': 'Settings saved.',
@@ -131,6 +138,9 @@ window.__ModuleLoader__.load({
         'plan.go': 'Go',
         'plan.go-plus': 'Go Plus',
         'plan.go-teams': 'Go Teams',
+        'compactMode.dsh': 'DSH 设置',
+        'compactMode.on': '开',
+        'compactMode.off': '关',
         'cost.session': '会话费用',
         'cost.loading': '正在估算会话费用…',
         'cost.note': '按 OpenCode Go 费率，根据 {count} 次模型调用估算。',
@@ -173,21 +183,23 @@ window.__ModuleLoader__.load({
         'error.unavailable.title': '用量不可用',
         'error.unavailable.body': 'OpenCode 返回了意外的响应。请稍后重试。',
         'settings.loading': '正在加载设置…',
-        'settings.summary': '选择紧凑统计文字中显示的读数。详情面板始终显示全部信息。',
+        'settings.summary': '选择统计文字中显示的读数、简洁程度，以及详情面板中显示的套餐徽标。详情面板始终显示全部信息。',
         'settings.loadFailed': '无法加载设置：{detail}',
-        'settings.intro': '选择要在输入框下方紧凑统计文字中显示的读数。无论这些选项如何，点击读数始终打开会话费用和全部用量窗口。',
+        'settings.intro': '选择输入框下方统计文字中显示的读数、简洁程度，以及详情面板中显示的徽标。无论这些选项如何，点击读数始终打开会话费用和全部用量窗口。',
         'settings.legend': '在统计栏中显示',
         'settings.sessionCost.desc': '按 OpenCode Go 费率估算此会话的美元费用。',
         'settings.precision.title': '费用精度',
         'settings.precision.desc': '会话费用显示的小数位数，范围为 0 到 6，默认为 2。',
         'settings.precision.invalid': '请输入 0 到 6 之间的整数。',
+        'settings.compactMode.title': '简洁模式',
+        'settings.compactMode.desc': '“DSH 设置”跟随 DSH 的“性能与用量”偏好。“开”会隐藏统计文字中的 OpenCode 名称、所有状态标签以及费用前的美元符号；“关”始终保留完整文字。详情面板不受影响，始终显示完整标签。',
         'settings.plan.title': '订阅套餐',
         'settings.plan.desc': '控制详情面板中的徽标。OpenCode 不会报告你的 Go 套餐级别，请选择你订阅的套餐。',
         'settings.rolling.desc': '滚动 5 小时限额。',
         'settings.weekly.desc': '当前周的用量，每周一 00:00 UTC 重置。',
         'settings.monthly.desc': '当前账单周期的用量。',
         'settings.empty': '请至少选择一个显示项。',
-        'settings.hint': '使用 DSH 凭据中的 {credential}，密钥不会发送到浏览器。上方选项只控制统计文字；费用精度同时影响统计文字和详情面板。当 DSH 的“性能与用量”设为“简洁”时，统计文字会隐藏 OpenCode 名称、所有标签以及费用前的美元符号，只显示数值。',
+        'settings.hint': '使用 DSH 凭据中的 {credential}，密钥不会发送到浏览器。读数和简洁模式控制统计文字；费用精度同时影响统计文字和详情面板，订阅套餐决定详情面板中的徽标。简洁文字会隐藏 OpenCode 名称、所有标签和费用前的美元符号，详情面板始终显示完整标签。',
         'settings.save': '保存更改',
         'settings.saving': '正在保存…',
         'settings.saved': '设置已保存。',
@@ -642,9 +654,13 @@ window.__ModuleLoader__.load({
       return mode
     }
 
+    function validCompactMode(value) {
+      return typeof value === 'string' && COMPACT_MODE_KEYS.includes(value) ? value : DEFAULT_COMPACT_MODE
+    }
+
     function OpenCodeUsagePill({ t, sessionId, useProjection }) {
       const tokenUsage = useProjection('tokenUsage')
-      const performanceMode = usePerformanceUsageMode(chatSettings)
+      const dshPerformanceMode = usePerformanceUsageMode(chatSettings)
       const usageSignal = tokenUsage === undefined || tokenUsage === null
         ? 'pending'
         : [
@@ -680,7 +696,8 @@ window.__ModuleLoader__.load({
         ? rawPrecision
         : DEFAULT_COST_PRECISION
       const plan = typeof snapshot?.plan === 'string' && PLAN_KEYS.includes(snapshot.plan) ? snapshot.plan : DEFAULT_PLAN
-      const compact = performanceMode === 'compact'
+      const compactMode = validCompactMode(snapshot?.compactMode)
+      const compact = compactMode === 'on' || (compactMode === 'dsh' && dshPerformanceMode === 'compact')
       const allPeriods = PERIOD_KEYS
 
       const effectiveError = transportError || snapshot?.error || null
@@ -849,9 +866,9 @@ window.__ModuleLoader__.load({
       }
       const ariaLabel = [baseSummary, ...ariaParts, hint].join(' ')
 
-      // DSH's Performance & usage preference governs the compact status text
-      // only. Detailed text keeps the OpenCode name and every label; complete
-      // details stay available in both modes.
+      // Compact mode chooses the status text presentation: DSH settings
+      // delegates to Performance & usage, On forces compact, and Off forces
+      // detailed. The details panel stays fully labeled in either mode.
       const readings = []
       if (!compact) readings.push(h('span', { key: 'brand', className: 'ocu-brand' }, t('brand')))
       if (showSessionCost) {
@@ -1045,6 +1062,8 @@ window.__ModuleLoader__.load({
         draftPrecision: String(DEFAULT_COST_PRECISION),
         savedPlan: DEFAULT_PLAN,
         draftPlan: DEFAULT_PLAN,
+        savedCompactMode: DEFAULT_COMPACT_MODE,
+        draftCompactMode: DEFAULT_COMPACT_MODE,
         credentialRef: DEFAULT_CREDENTIAL_REF,
         saving: false,
         notice: null,
@@ -1065,6 +1084,7 @@ window.__ModuleLoader__.load({
           if (selection.length === 0) throw new Error('The plugin returned no selected readings.')
           const precision = validPrecision(value.costPrecision) ?? DEFAULT_COST_PRECISION
           const plan = validPlan(value.plan)
+          const compactMode = validCompactMode(value.compactMode)
           setState({
             phase: 'ready',
             saved: selection,
@@ -1073,6 +1093,8 @@ window.__ModuleLoader__.load({
             draftPrecision: String(precision),
             savedPlan: plan,
             draftPlan: plan,
+            savedCompactMode: compactMode,
+            draftCompactMode: compactMode,
             credentialRef: typeof value.credentialRef === 'string' ? value.credentialRef : DEFAULT_CREDENTIAL_REF,
             saving: false,
             notice: null,
@@ -1098,6 +1120,7 @@ window.__ModuleLoader__.load({
         !samePeriods(state.saved, state.draft)
         || draftPrecisionNumber !== state.savedPrecision
         || state.draftPlan !== state.savedPlan
+        || state.draftCompactMode !== state.savedCompactMode
       )
       const canSave = dirty && state.draft.length > 0 && draftPrecisionNumber !== null && !state.saving
 
@@ -1124,6 +1147,13 @@ window.__ModuleLoader__.load({
           : { ...previous, draftPlan: plan, notice: null, error: null })
       }, [])
 
+      const changeCompactMode = useCallback(value => {
+        const compactMode = validCompactMode(value)
+        setState(previous => previous.phase !== 'ready' || previous.saving
+          ? previous
+          : { ...previous, draftCompactMode: compactMode, notice: null, error: null })
+      }, [])
+
       const reset = useCallback(() => {
         setState(previous => previous.phase === 'ready' && !previous.saving
           ? {
@@ -1131,6 +1161,7 @@ window.__ModuleLoader__.load({
               draft: [...previous.saved],
               draftPrecision: String(previous.savedPrecision),
               draftPlan: previous.savedPlan,
+              draftCompactMode: previous.savedCompactMode,
               notice: null,
               error: null,
             }
@@ -1142,6 +1173,7 @@ window.__ModuleLoader__.load({
         const desired = canonicalKeys(state.draft)
         const desiredPrecision = draftPrecisionNumber
         const desiredPlan = validPlan(state.draftPlan)
+        const desiredCompactMode = validCompactMode(state.draftCompactMode)
         setState(previous => ({ ...previous, saving: true, notice: null, error: null }))
         let saved = false
         let failure = null
@@ -1150,6 +1182,7 @@ window.__ModuleLoader__.load({
             ...selectionConfig(desired),
             costPrecision: desiredPrecision,
             plan: desiredPlan,
+            compactMode: desiredCompactMode,
           })
           if (result.ok) saved = true
           else failure = result.error?.message || 'The settings request failed.'
@@ -1166,7 +1199,8 @@ window.__ModuleLoader__.load({
               const current = await connection.rpc.call(CHANNEL, 'getSettings', null)
               if (current.ok && samePeriods(canonicalSelection(current.value), desired)
                 && current.value?.costPrecision === desiredPrecision
-                && current.value?.plan === desiredPlan) {
+                && current.value?.plan === desiredPlan
+                && current.value?.compactMode === desiredCompactMode) {
                 saved = true
                 failure = null
                 break
@@ -1186,12 +1220,14 @@ window.__ModuleLoader__.load({
               draftPrecision: String(desiredPrecision),
               savedPlan: desiredPlan,
               draftPlan: desiredPlan,
+              savedCompactMode: desiredCompactMode,
+              draftCompactMode: desiredCompactMode,
               saving: false,
               notice: 'saved',
               error: null,
             }
           : { ...previous, saving: false, notice: null, error: failure || 'The settings were not saved.' })
-      }, [canSave, connection, draftPrecisionNumber, state.draft, state.draftPlan])
+      }, [canSave, connection, draftPrecisionNumber, state.draft, state.draftPlan, state.draftCompactMode])
 
       const saving = state.saving
       return h('div', { className: 'ocu-config' },
@@ -1240,6 +1276,18 @@ window.__ModuleLoader__.load({
                   'aria-describedby': 'ocu-cost-precision-desc' + (draftPrecisionNumber === null ? ' ocu-cost-precision-error' : ''),
                   onChange: event => changePrecision(event.target.value),
                 })),
+              h('div', { className: 'ocu-precision' },
+                h('div', { className: 'ocu-precision-text' },
+                  h('label', { htmlFor: 'ocu-compact-mode', className: 'ocu-option-title' }, t('settings.compactMode.title')),
+                  h('span', { id: 'ocu-compact-mode-desc', className: 'ocu-option-desc' }, t('settings.compactMode.desc'))),
+                h('select', {
+                  id: 'ocu-compact-mode',
+                  className: 'ocu-select',
+                  value: state.draftCompactMode,
+                  disabled: saving,
+                  'aria-describedby': 'ocu-compact-mode-desc',
+                  onChange: event => changeCompactMode(event.target.value),
+                }, COMPACT_MODE_KEYS.map(key => h('option', { key, value: key }, t('compactMode.' + key))))),
               h('div', { className: 'ocu-precision' },
                 h('div', { className: 'ocu-precision-text' },
                   h('label', { htmlFor: 'ocu-subscription-plan', className: 'ocu-option-title' }, t('settings.plan.title')),
